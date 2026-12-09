@@ -30,6 +30,7 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true } 
 vi.mock('@capacitor-community/admob', () => ({
   AdMob,
   AdmobConsentStatus: { REQUIRED: 'REQUIRED' },
+  MaxAdContentRating: { General: 'General' },
   RewardAdPluginEvents: { Rewarded: 'reward', Dismissed: 'dismissed', FailedToShow: 'failedToShow', FailedToLoad: 'failedToLoad' },
   InterstitialAdPluginEvents: { FailedToLoad: 'iFailedToLoad' },
 }));
@@ -89,6 +90,12 @@ describe('rewarded videos', () => {
     onShow = () => setTimeout(() => emit('failedToShow', { code: 1 }));
     expect(await m.earnReward()).toBe(false);
     expect(m.view().busy).toBe(false);
+  });
+
+  it('asks only for family-safe ads (Google Play Families policy)', async () => {
+    await ready();
+    expect(AdMob.requestConsentInfo).toHaveBeenCalledWith(expect.objectContaining({ tagForUnderAgeOfConsent: true }));
+    expect(AdMob.initialize).toHaveBeenCalledWith(expect.objectContaining({ tagForChildDirectedTreatment: true, tagForUnderAgeOfConsent: true, maxAdContentRating: 'General' }));
   });
 
   it('still loads ads when the consent check fails', async () => {
