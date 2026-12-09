@@ -4377,3 +4377,58 @@ canvas.office {
 .dock-actions.four .btn.big {
   font-size: 15px;
 }
+
+/* ---------- Ads and in-app purchases ----------
+   Google Play Families policy: ads and real-money offers must never look like game content.
+   Anything that plays an ad is cool blue with a dashed border and an AD badge; anything that costs
+   real money is purple with an "In-app purchase" badge. Nothing else in the game uses these colours. */
+
+.ad-badge,
+.iap-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  border-radius: 4px;
+  padding: 3px 5px;
+  vertical-align: middle;
+  text-transform: uppercase;
+}
+
+.ad-badge {
+  background: #1a56b8;
+  color: #fff;
+}
+
+.iap-badge {
+  background: #6b3fb5;
+  color: #fff;
+}
+
+.option.ad-offer {
+  background: #e6f0ff;
+  border: 2px dashed #1a56b8;
+}
+
+.option.iap-offer {
+  background: #f1e9ff;
+  border: 2px dashed #6b3fb5;
+}
+
+.btn.ad-btn {
+  background: #1a56b8;
+  color: #fff;
+}
+
+.ticker.ad-chip {
+  background: #e6f0ff;
+  border-style: dashed;
+  border-color: #1a56b8;
+  color: #12408c;
+}
+
+.btn.ad-btn .ad-badge {
+  background: #fff;
+  color: #1a56b8;
+}

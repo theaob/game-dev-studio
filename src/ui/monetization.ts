@@ -21,6 +21,16 @@ const REWARDED_ID: string = TEST_ADS ? TEST_REWARDED : admob.rewardedId;
 const INTERSTITIAL_ID: string = TEST_ADS || !admob.interstitialId ? TEST_INTERSTITIAL : admob.interstitialId;
 const TESTING = TEST_ADS;
 
+/**
+ * Google Play Families policy: the game's audience includes children and there is no age screen, so every
+ * player is treated as a child. Ad requests are tagged child-directed (COPPA) and under the age of consent
+ * (GDPR), which turns off personalised ads, and only ads rated G (general audiences) are served.
+ */
+const FAMILY_SAFE_ADS = { tagForChildDirectedTreatment: true, tagForUnderAgeOfConsent: true } as const;
+
+/** How long the "Ad break" notice shows before a full-screen ad, so it never pops up unannounced. */
+const AD_BREAK_NOTICE_MS = 1200;
+
 /** The one-time "Remove ads" product, as set up in the Play Console. */
 export const REMOVE_ADS_PRODUCT = 'remove_ads';
 /** The one-time "Supporter Pack": everything in Remove ads plus exclusive decorations. */
@@ -142,10 +152,10 @@ export class Monetization {
   private async initAds() {
     try {
       this.admob = await import('@capacitor-community/admob');
-      const { AdMob, AdmobConsentStatus } = this.admob;
+      const { AdMob, AdmobConsentStatus, MaxAdContentRating } = this.admob;
       // Google's consent form (UMP) for players in the EEA, UK and Switzerland.
       try {
-        let consent = await AdMob.requestConsentInfo();
+        let consent = await AdMob.requestConsentInfo({ tagForUnderAgeOfConsent: FAMILY_SAFE_ADS.tagForUnderAgeOfConsent });
         if (consent.status === AdmobConsentStatus.REQUIRED && consent.isConsentFormAvailable) consent = await AdMob.showConsentForm();
         this.canRequestAds = consent.canRequestAds;
         this.privacyOptions = String(consent.privacyOptionsRequirementStatus) === 'REQUIRED';
@@ -160,7 +170,7 @@ export class Monetization {
         console.warn('Ads: the player has not allowed ads');
         return;
       }
-      await AdMob.initialize({ initializeForTesting: TESTING });
+      await AdMob.initialize({ initializeForTesting: TESTING, ...FAMILY_SAFE_ADS, maxAdContentRating: MaxAdContentRating.General });
       this.listen();
       void this.loadRewarded();
       if (!this.adFree) void this.loadInterstitial();
@@ -257,11 +267,13 @@ export class Monetization {
 
   /**
    * Maybe shows a full-screen ad at a natural break. Never for ad-free players, early in a session or too often.
+   * `announce` runs first and the ad waits a moment, so the player is told an ad is coming (Families policy).
    * Resolves true if an ad was shown.
    */
-  async maybeInterstitial(releases: number): Promise<boolean> {
+  async maybeInterstitial(releases: number, announce: () => void = () => {}): Promise<boolean> {
     if (FAKE) {
       if (this.adFree || releases < INTERSTITIAL_MIN_RELEASES) return false;
+      announce();
       console.info('[fake-ads] interstitial would show now');
       this.countAd();
       return true;
@@ -274,6 +286,8 @@ export class Monetization {
     this.interstitialReady = false;
     let shown = false;
     try {
+      announce();
+      await new Promise((r) => window.setTimeout(r, AD_BREAK_NOTICE_MS));
       await this.admob.AdMob.showInterstitial();
       shown = true;
       this.countAd();

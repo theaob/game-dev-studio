@@ -450,12 +450,15 @@ export class App {
   private rewardOffer(s: GameState): RewardOffer | null {
     const v = this.ads.view();
     if (!v.rewardedReady || v.busy || s.over) return null;
-    const how = v.adFree ? '🎁' : '📺';
+    // Families policy: anything that plays an ad must not look like game content. Chips that play one
+    // carry an AD badge, say "Watch ad" and get their own style (see .ad-chip); supporters get a plain 🎁 chip.
+    const ad = !v.adFree;
+    const how = ad ? '▶ Watch ad:' : '🎁';
     const ready = (id: RewardId) => !rewardBlocker(s, id);
-    if (s.cash < 0 && ready('investor')) return { id: 'investor', text: `${how} In the red? ${v.adFree ? 'Claim' : 'Watch a video'}: +${money(investorCash(s))}` };
+    if (s.cash < 0 && ready('investor')) return { id: 'investor', ad, text: ad ? `${how} +${money(investorCash(s))} cash` : `${how} In the red? Claim +${money(investorCash(s))}` };
     const a = s.activity;
-    if (a?.kind === 'game' && a.phase < 3 && !s.boosts?.coffee && ready('espresso')) return { id: 'espresso', text: `${how} Free Espresso Bar` };
-    if (a?.kind !== 'game' && ready('research')) return { id: 'research', text: `${how} Research grant: +${researchGrant(s)} RP` };
+    if (a?.kind === 'game' && a.phase < 3 && !s.boosts?.coffee && ready('espresso')) return { id: 'espresso', ad, text: `${how} ${ad ? 'Espresso Bar' : 'Free Espresso Bar'}` };
+    if (a?.kind !== 'game' && ready('research')) return { id: 'research', ad, text: `${how} ${ad ? '' : 'Research grant: '}+${researchGrant(s)} RP` };
     return null;
   }
 
@@ -463,14 +466,17 @@ export class App {
   private headhunterVideo(s: GameState): string {
     const v = this.ads.view();
     if (!v.native || rewardBlocker(s, 'headhunter')) return '';
-    return `<button class="btn small ghost" data-action="ad-reward" data-arg="headhunter" ${v.rewardedReady && !v.busy ? '' : 'disabled'}>${v.adFree ? '🎁 Free' : '▶ Free'}</button>`;
+    const on = v.rewardedReady && !v.busy ? '' : 'disabled';
+    return v.adFree
+      ? `<button class="btn small ghost" data-action="ad-reward" data-arg="headhunter" ${on}>🎁 Free</button>`
+      : `<button class="btn small ad-btn" data-action="ad-reward" data-arg="headhunter" aria-label="Watch an ad for a free search" ${on}><span class="ad-badge">AD</span> Watch ad</button>`;
   }
 
   /** Shows a full-screen ad at a natural break, maybe; after a few, offers Remove ads once. */
   private adBreak() {
     const s = this.state;
     if (!s) return;
-    void this.ads.maybeInterstitial(s.released.length).then((shown) => {
+    void this.ads.maybeInterstitial(s.released.length, () => this.toast('📺 Ad break: a short ad is coming up.', 'info')).then((shown) => {
       if (shown && this.ads.takeNudge() && !this.sheet) this.open({ kind: 'supportOffer' });
     });
   }
@@ -984,7 +990,7 @@ export class App {
         if (!report(rewardBlocker(s, id))) return;
         void this.ads.earnReward().then((watched) => {
           if (!watched) {
-            this.toast('Watch the whole video to get the reward.', 'info');
+            this.toast('Watch the whole ad to get the reward.', 'info');
           } else if (report(claimReward(s, id))) {
             this.office.cheer(id === 'investor' ? ['💼', '💰', 'Yes!'] : id === 'research' ? ['🔬', '💡', 'Eureka!'] : id === 'headhunter' ? ['🎸', '🔎', 'Rockstar!'] : ['☕', 'Yum!', '⚡']);
             this.save();
@@ -999,7 +1005,7 @@ export class App {
         if (!report(pressTourBlocker(s, id))) return;
         void this.ads.earnReward().then((watched) => {
           if (!watched) {
-            this.toast('Watch the whole video to send the game on tour.', 'info');
+            this.toast('Watch the whole ad to send the game on tour.', 'info');
           } else if (report(claimPressTour(s, id))) {
             this.office.cheer(['🎤', '📰', 'On tour!']);
             this.vibrate(15);
@@ -1030,7 +1036,7 @@ export class App {
       case 'bailout':
         void this.ads.earnReward().then((watched) => {
           if (!watched) {
-            this.toast('Watch the whole video to get the bailout.', 'info');
+            this.toast('Watch the whole ad to get the bailout.', 'info');
           } else if (report(claimBailout(s))) {
             this.save();
             this.close();

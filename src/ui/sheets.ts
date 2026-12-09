@@ -231,7 +231,7 @@ function help(): string {
       <p><b>Awards.</b> A game that reviews 9.0 or better is a 🏅 Critics' Choice, and 9.5 or better a 👑 Masterpiece. A perfect 10 is an 💎 Instant Classic. Its sequel starts development with hype already built: the better the original and the longer fans have waited, the more. Those fans never get bored: the hype doesn't fade, and they don't tire of a long series. Each new year, the best-reviewed game of the last one, yours or a rival's, is named 🏆 Game of the Year: winning brings fans, more sales if it's still selling, and extra hype for its sequel.</p>
       <p><b>Studio goals.</b> After your first release, tap 🎯 Goals above the studio for three goals at a time, like a hit in a new genre, a new platform or more fans. Each one pays cash, research points or fans, and a new one takes its place. Goals have a deadline, and you can swap one you don't fancy every six months.</p>
       <p><b>Track your results.</b> Tap any game to see what it cost, what it made each week, when it paid for itself and whether it was a hit or a flop. The Games tab charts the profit of every release.</p>
-      <p><b>Free with a video.</b> In the Android app, the Store has rewards for watching an optional video: an investor's cash, a free Espresso Bar or a research grant. Each one can be claimed again after a few weeks.</p>
+      <p><b>Rewards for watching an ad.</b> In the Android app, the Store has rewards for watching an optional video ad: an investor's cash, a free Espresso Bar or a research grant. These are always marked with a blue <b>AD</b> badge and a "Watch ad" button. Each one can be claimed again after a few weeks.</p>
       <p><b>Raise the bar.</b> Players expect each game to beat your last one, and the industry keeps moving. Grow your team, train them and research better tech.</p>
       <p><b>Stay solvent.</b> Rent and salaries are paid monthly. Three months in the red and you're bankrupt. Contract work pays the bills.</p>
       <p><b>Build your own engines.</b> Research unlocks engine features like Smooth Scrolling, 3D Graphics and Physics. Tap ⚙️ Engines when the studio is free to build them into an engine: it takes the team a few weeks and some money, like a game with nothing to sell. Then pick the engine when you start a game, and its features add tech points to everything the team makes.</p>
@@ -820,7 +820,7 @@ function menu(state: GameState | null, saved: boolean | undefined, ads: Monetiza
     ? `
       ${
         ads.adFree
-          ? '<div class="option"><span class="emoji">💖</span><span class="grow"><b>Ads removed</b><br/><span class="sub">Thanks for supporting the game! Rewards are yours without watching a video.</span></span></div>'
+          ? '<div class="option"><span class="emoji">💖</span><span class="grow"><b>Ads removed</b><br/><span class="sub">Thanks for supporting the game! Rewards are yours without watching an ad.</span></span></div>'
           : removeAdsRow(ads)
       }
       ${supporterRow(ads)}
@@ -1048,27 +1048,39 @@ function acquisitions(state: GameState): string {
   return rows.join('') + ownedRow || '<p class="muted center">No studios are open for business right now.</p>';
 }
 
-/** A reward for watching an optional video, with what it gives now or why not. */
+/** The "AD" label on everything that plays an advertisement (Families policy: ads must be clearly labelled). */
+export const AD_BADGE = '<span class="ad-badge" aria-label="Advertisement">AD</span>';
+/** The label on everything that costs real money through Google Play. */
+export const IAP_BADGE = '<span class="iap-badge">In-app purchase</span>';
+
+/** Row classes for a reward: styled as an ad unless the player bought a pack and no ad plays. */
+export function adOfferClass(ads: MonetizationView): string {
+  return ads.adFree ? 'option store-item' : 'option store-item ad-offer';
+}
+
+/** A reward for watching an optional video ad, with what it gives now or why not. */
 function rewardRow(state: GameState, r: Reward, ads: MonetizationView): string {
   const blocked = rewardBlocker(state, r.id) ?? videoWaiting(ads);
   return `
-    <div class="option store-item">
+    <div class="${adOfferClass(ads)}">
       <span class="emoji">${r.icon}</span>
-      <span class="grow"><b>${r.name}</b> <span class="tag good">${esc(rewardAmount(state, r.id))}</span><br/><span class="sub">${r.desc}</span>${
+      <span class="grow">${ads.adFree ? '' : `${AD_BADGE} `}<b>${r.name}</b> <span class="tag good">${esc(rewardAmount(state, r.id))}</span><br/><span class="sub">${r.desc}</span>${
         blocked ? `<br/><span class="sub warn">${esc(blocked)}</span>` : ''
       }</span>
       ${videoButton('ad-reward', r.id, !!blocked, ads)}
     </div>`;
 }
 
-/** The button that earns a reward: a video for most players, a plain claim for those who bought a pack. */
+/** The button that earns a reward: a video ad for most players, a plain claim for those who bought a pack. */
 export function videoButton(action: string, arg: string, disabled: boolean, ads: MonetizationView): string {
-  return `<button class="btn small" data-action="${action}" data-arg="${esc(arg)}" ${disabled ? 'disabled' : ''}>${ads.adFree ? '🎁 Claim' : '▶ Watch'}</button>`;
+  return ads.adFree
+    ? `<button class="btn small" data-action="${action}" data-arg="${esc(arg)}" ${disabled ? 'disabled' : ''}>🎁 Claim</button>`
+    : `<button class="btn small ad-btn" data-action="${action}" data-arg="${esc(arg)}" ${disabled ? 'disabled' : ''}>▶ Watch ad</button>`;
 }
 
 /** Why a reward button is greyed out while the ad itself isn't ready, or null. */
 export function videoWaiting(ads: MonetizationView): string | null {
-  return ads.busy ? 'Just a moment…' : !ads.rewardedReady ? 'Loading a video…' : null;
+  return ads.busy ? 'Just a moment…' : !ads.rewardedReady ? 'Loading an ad…' : null;
 }
 
 /** After a release (and on the game's page while it sells): one free press tour for more sales. */
@@ -1078,9 +1090,9 @@ function pressTourOffer(state: GameState, gameId: number, ads: MonetizationView)
   if (copies <= 0) return '';
   const waiting = videoWaiting(ads);
   return `
-    <div class="options mt-s"><div class="option store-item">
+    <div class="options mt-s"><div class="${adOfferClass(ads)}">
       <span class="emoji">🎤</span>
-      <span class="grow"><b>Press tour</b> <span class="tag good">+${Math.round(PRESS_TOUR_BOOST * 100)}% sales</span><br/><span class="sub">${ads.adFree ? 'On the house for supporters' : 'Watch a video'} and the team tours the magazines: about ${num(copies)} more copies to sell. Once per game.</span>${
+      <span class="grow">${ads.adFree ? '' : `${AD_BADGE} `}<b>Press tour</b> <span class="tag good">+${Math.round(PRESS_TOUR_BOOST * 100)}% sales</span><br/><span class="sub">${ads.adFree ? 'On the house for supporters' : 'Watch an ad'} and the team tours the magazines: about ${num(copies)} more copies to sell. Once per game.</span>${
         waiting ? `<br/><span class="sub warn">${waiting}</span>` : ''
       }</span>
       ${videoButton('press-tour', String(gameId), !!waiting, ads)}
@@ -1088,7 +1100,7 @@ function pressTourOffer(state: GameState, gameId: number, ads: MonetizationView)
 }
 
 function removeAdsRow(ads: MonetizationView): string {
-  return `<button class="option" data-action="remove-ads" ${ads.busy ? 'disabled' : ''}><span class="emoji">🚫</span><span class="grow"><b>Remove ads${ads.removeAdsPrice ? ` · ${esc(ads.removeAdsPrice)}` : ''}</b><br/><span class="sub">One-time purchase. No more full-screen ads, and rewards without watching a video.</span></span></button>`;
+  return `<button class="option iap-offer" data-action="remove-ads" ${ads.busy ? 'disabled' : ''}><span class="emoji">🚫</span><span class="grow">${IAP_BADGE}<br/><b>Remove ads${ads.removeAdsPrice ? ` · ${esc(ads.removeAdsPrice)}` : ''}</b><br/><span class="sub">One-time purchase with real money through Google Play. No more full-screen ads, and rewards without watching an ad.</span></span></button>`;
 }
 
 /** The Supporter Pack, once Google Play has a price for it (so it stays hidden until it's set up). */
@@ -1096,15 +1108,16 @@ function supporterRow(ads: MonetizationView): string {
   if (ads.supporter) return '<div class="option"><span class="emoji">🌟</span><span class="grow"><b>Supporter</b><br/><span class="sub">Thank you! Your exclusive decorations are in the Decorate sheet.</span></span></div>';
   if (!ads.supporterPrice) return '';
   const names = SUPPORTER_DECOR.map((d) => `${d.icon} ${d.name}`).join(' and ');
-  return `<button class="option" data-action="buy-supporter" ${ads.busy ? 'disabled' : ''}><span class="emoji">🌟</span><span class="grow"><b>Supporter Pack · ${esc(ads.supporterPrice)}</b><br/><span class="sub">Everything in Remove ads, plus the exclusive ${names} for your studio.</span></span></button>`;
+  return `<button class="option iap-offer" data-action="buy-supporter" ${ads.busy ? 'disabled' : ''}><span class="emoji">🌟</span><span class="grow">${IAP_BADGE}<br/><b>Supporter Pack · ${esc(ads.supporterPrice)}</b><br/><span class="sub">One-time purchase with real money through Google Play. Everything in Remove ads, plus the exclusive ${names} for your studio.</span></span></button>`;
 }
 
 /** The one-time offer after a few full-screen ads. */
 function supportOffer(ads: MonetizationView): string {
   return `
     <div class="big-emoji">💖</div>
+    <p class="center">${IAP_BADGE}</p>
     <h3 class="center">Enjoying Game Dev Studio?</h3>
-    <p class="muted center">Ads keep Game Dev Studio free. If you'd rather not see them, a one-time purchase turns them off for good, and rewards come without a video.</p>
+    <p class="muted center">Ads keep Game Dev Studio free. If you'd rather not see them, a one-time purchase with real money turns them off for good, and rewards come without an ad.</p>
     <div class="options mt">${removeAdsRow(ads)}${supporterRow(ads)}</div>
     <div class="btn-row"><button class="btn ghost" data-action="close">Maybe later</button></div>`;
 }
@@ -1115,7 +1128,7 @@ function store(state: GameState, ads: MonetizationView): string {
   return `
     <h3>Store</h3>
     <p class="muted">Power-ups for your team. Boosts only count down while a game is in development.</p>
-    ${ads.native ? `<h4>${ads.adFree ? 'Free for supporters' : 'Free with a video'}</h4><div class="options">${REWARDS.filter((r) => !r.notInStore).map((r) => rewardRow(state, r, ads)).join('')}</div>` : ''}
+    ${ads.native ? `<h4>${ads.adFree ? 'Free for supporters' : 'Watch an ad for a reward'}</h4>${ads.adFree ? '' : '<p class="sub">Optional. Each one plays a short video advertisement.</p>'}<div class="options">${REWARDS.filter((r) => !r.notInStore).map((r) => rewardRow(state, r, ads)).join('')}</div>` : ''}
     <h4>Boosts</h4>
     <div class="options">${boosts.map((x) => storeRow(state, x)).join('')}</div>
     <h4>Studio upgrades</h4>
@@ -1156,7 +1169,7 @@ function decorRow(state: GameState, item: DecorItem, ads: MonetizationView = NO_
     : item.supporter
       ? ads.supporter
         ? `<button class="btn small" data-action="buy-decor" data-arg="${item.id}">Add · Free</button>`
-        : '<span class="tag">🌟 Supporter</span>'
+        : '<span class="iap-badge">Supporter Pack only</span>'
       : `<button class="btn small" data-action="buy-decor" data-arg="${item.id}" ${blocked ? 'disabled' : ''}>Buy · ${money(price)}</button>`;
   return `
     <div class="option store-item">
@@ -1189,7 +1202,7 @@ function supporterDecor(state: GameState, ads: MonetizationView): string {
   if (!ads.native || (!ads.supporter && !ads.supporterPrice && !SUPPORTER_DECOR.some((d) => ownsDecor(state, d.id)))) return '';
   return `
     <h4>🌟 Supporter exclusives</h4>
-    ${ads.supporter ? '<p class="sub">Thanks for your support! These are yours in every studio.</p>' : ''}
+    ${ads.supporter ? '<p class="sub">Thanks for your support! These are yours in every studio.</p>' : '<p class="sub">Not for in-game cash: these come with the Supporter Pack, a real-money purchase.</p>'}
     <div class="options">${SUPPORTER_DECOR.map((d) => decorRow(state, d, ads)).join('')}${ads.supporter ? '' : supporterRow(ads)}</div>`;
 }
 
@@ -1342,9 +1355,9 @@ function bailoutOffer(state: GameState, ads: MonetizationView): string {
   if (!ads.native || !canBailout(state)) return '';
   const waiting = videoWaiting(ads);
   return `
-    <div class="option store-item">
+    <div class="${adOfferClass(ads)}">
       <span class="emoji">🏦</span>
-      <span class="grow"><b>Bailout</b> <span class="tag good">+${money(bailoutCash(state))}</span><br/><span class="sub">${ads.adFree ? 'As a supporter, no video needed: the bank' : 'Watch a video and the bank'} pays off your debt and gives you three months of running costs. One bailout per studio.</span>${
+      <span class="grow">${ads.adFree ? '' : `${AD_BADGE} `}<b>Bailout</b> <span class="tag good">+${money(bailoutCash(state))}</span><br/><span class="sub">${ads.adFree ? 'As a supporter, no ad needed: the bank' : 'Watch an ad and the bank'} pays off your debt and gives you three months of running costs. One bailout per studio.</span>${
         waiting ? `<br/><span class="sub warn">${waiting}</span>` : ''
       }</span>
       ${videoButton('bailout', '', !!waiting, ads)}

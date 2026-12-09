@@ -98,7 +98,7 @@ Mediation lets other ad networks bid for the same rewarded and interstitial slot
 1. Sign up with the networks you want (AppLovin, Unity Ads, Meta Audience Network) and create an app and ad units there.
 2. In AdMob → **Mediation**, create a mediation group for the rewarded unit and one for the interstitial unit, and add each network to both.
 3. Add each network's line to `app-ads.txt` in the `theaob/theaob.github.io` repo (the network's dashboard shows it).
-4. In GitHub → Settings → Secrets and variables → Actions → **Variables**, add `ADMOB_MEDIATION` with the networks, comma separated, for example `applovin,unity`. The next Android build includes their adapters.
+4. In GitHub → Settings → Secrets and variables → Actions → **Variables**, add `ADMOB_MEDIATION` with the networks, comma separated, for example `unity` (only Families self-certified networks are allowed, so `applovin` and `meta` are skipped). The next Android build includes their adapters.
 5. Update **Data safety** if a network collects more than AdMob does (each network documents what it collects).
 
 ### 3. Store listing

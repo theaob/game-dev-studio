@@ -90,6 +90,8 @@ export function renderNav(tab: Tab, state: GameState, unreadNews: number): strin
 export interface RewardOffer {
   id: string;
   text: string;
+  /** Claiming plays a video ad (false for players who bought a pack): the chip is labelled and styled as an ad. */
+  ad: boolean;
 }
 
 /**
@@ -113,7 +115,12 @@ export function dockLayoutKey(state: GameState, offer: RewardOffer | null = null
 function dockChips(state: GameState, offer: RewardOffer | null): string[] {
   const selling = state.released.filter((g) => g.weeksOnMarket < SALES_WEEKS);
   const chips: string[] = [];
-  if (offer) chips.push(`<button class="ticker expo" data-action="ad-reward" data-arg="${esc(offer.id)}">${esc(offer.text)}</button>`);
+  if (offer)
+    chips.push(
+      offer.ad
+        ? `<button class="ticker ad-chip" data-action="ad-reward" data-arg="${esc(offer.id)}" aria-label="Advertisement: ${esc(offer.text)}"><span class="ad-badge">AD</span> ${esc(offer.text)}</button>`
+        : `<button class="ticker expo" data-action="ad-reward" data-arg="${esc(offer.id)}">${esc(offer.text)}</button>`,
+    );
   const expo = expoChip(state);
   if (expo) chips.push(expo);
   if (selling.length) {
