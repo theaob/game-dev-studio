@@ -7,19 +7,55 @@
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 
 import admob from '../../admob.json';
+import type { RewardId } from '../core/rewards';
+
+/** Every place in the game that plays a reward video: the rewards plus the press tour and the bailout. */
+export type RewardPlacement = RewardId | 'pressTour' | 'bailout';
+export const REWARD_PLACEMENTS: readonly RewardPlacement[] = ['investor', 'espresso', 'research', 'headhunter', 'pitch', 'pressTour', 'bailout'];
+/** Every natural break that can show a full-screen ad. */
+export type BreakPlacement = 'reviews' | 'expo' | 'goty';
+export const BREAK_PLACEMENTS: readonly BreakPlacement[] = ['reviews', 'expo', 'goty'];
+
+export interface AdmobConfig {
+  appId: string;
+  rewardedId: string;
+  interstitialId: string;
+  /**
+   * Optional ad units of their own for each placement, so AdMob reports how each one is used.
+   * A placement left empty (or missing) uses the shared `rewardedId` / `interstitialId`.
+   */
+  placements?: {
+    rewarded?: Partial<Record<RewardPlacement, string>>;
+    interstitial?: Partial<Record<BreakPlacement, string>>;
+  };
+}
 
 /** Google's sample ad units: always fill, never pay. */
 const TEST_REWARDED = 'ca-app-pub-3940256099942544/5224354917';
 const TEST_INTERSTITIAL = 'ca-app-pub-3940256099942544/1033173712';
+const CONFIG: AdmobConfig = admob;
 /**
  * The real ad units live in `admob.json` (they ship inside the app, so they aren't secret).
  * The dev server and pull request builds (`VITE_ADMOB_TEST_ADS`) show Google's test ads instead,
  * because tapping your own real ads can get the AdMob account suspended.
  */
-const TEST_ADS = import.meta.env.DEV || !!import.meta.env.VITE_ADMOB_TEST_ADS || !admob.rewardedId;
-const REWARDED_ID: string = TEST_ADS ? TEST_REWARDED : admob.rewardedId;
-const INTERSTITIAL_ID: string = TEST_ADS || !admob.interstitialId ? TEST_INTERSTITIAL : admob.interstitialId;
+const TEST_ADS = import.meta.env.DEV || !!import.meta.env.VITE_ADMOB_TEST_ADS || !CONFIG.rewardedId;
 const TESTING = TEST_ADS;
+
+/** The ad unit a reward video placement plays: its own, else the shared rewarded unit, else Google's test unit. */
+export function rewardedUnit(placement: RewardPlacement, config: AdmobConfig = CONFIG, test = TEST_ADS): string {
+  if (test || !config.rewardedId) return TEST_REWARDED;
+  return config.placements?.rewarded?.[placement]?.trim() || config.rewardedId;
+}
+
+/** The ad unit a natural break plays: its own, else the shared interstitial unit, else Google's test unit. */
+export function interstitialUnit(placement: BreakPlacement, config: AdmobConfig = CONFIG, test = TEST_ADS): string {
+  if (test || !config.interstitialId) return TEST_INTERSTITIAL;
+  return config.placements?.interstitial?.[placement]?.trim() || config.interstitialId;
+}
+
+/** Loaded ads go stale after an hour (they stop paying), so reload ones that sat unused this long. */
+const AD_STALE_MS = 50 * 60 * 1000;
 
 /**
  * Google Play Families policy: the game's audience includes children and there is no age screen, so every
@@ -74,8 +110,8 @@ type PurchasesModule = typeof import('@capgo/native-purchases');
 export interface MonetizationView {
   /** Running in the Android app (ads and purchases exist at all). */
   native: boolean;
-  /** A reward can be claimed now: a video is loaded, or the player bought a pack and needs no video. */
-  rewardedReady: boolean;
+  /** Per placement, a reward can be claimed now: its video is loaded, or the player bought a pack and needs no video. */
+  rewardedReady: Record<RewardPlacement, boolean>;
   /** The player bought "Remove ads" or the Supporter Pack: no interstitials, rewards without videos. */
   adFree: boolean;
   /** The player bought the Supporter Pack (exclusive decorations). */
@@ -97,8 +133,13 @@ export class Monetization {
   private admob?: AdMobModule;
   private purchases?: PurchasesModule;
   private canRequestAds = false;
-  private rewardedReady = false;
-  private interstitialReady = false;
+  /** Ad units with a loaded ad, and when it loaded (several placements can share one unit). */
+  private readonly rewardedLoaded = new Map<string, number>();
+  private readonly interstitialLoaded = new Map<string, number>();
+  /** Ad units being loaded right now, so one isn't requested twice. */
+  private readonly loading = new Set<string>();
+  /** Every placement ready, on the dev server with `?fake-ads`. */
+  private fakeReady = false;
   private privacyOptions = false;
   private removeAds = false;
   private supporter = false;
@@ -123,7 +164,9 @@ export class Monetization {
   view(): MonetizationView {
     return {
       native: this.native,
-      rewardedReady: this.native && (this.adFree || this.rewardedReady),
+      rewardedReady: Object.fromEntries(
+        REWARD_PLACEMENTS.map((p) => [p, this.native && (this.adFree || this.fakeReady || this.rewardedLoaded.has(rewardedUnit(p)))]),
+      ) as Record<RewardPlacement, boolean>,
       adFree: this.adFree,
       supporter: this.supporter,
       removeAdsPrice: this.removeAdsPrice,
@@ -136,8 +179,7 @@ export class Monetization {
   /** Loads the plugins, asks for consent where the law needs it, and preloads ads. Safe to call once at start-up. */
   async init(): Promise<void> {
     if (FAKE) {
-      this.rewardedReady = true;
-      this.interstitialReady = true;
+      this.fakeReady = true;
       this.privacyOptions = true;
       this.removeAdsPrice = '$2.99';
       this.supporterPrice = '$4.99';
@@ -172,8 +214,8 @@ export class Monetization {
       }
       await AdMob.initialize({ initializeForTesting: TESTING, ...FAMILY_SAFE_ADS, maxAdContentRating: MaxAdContentRating.General });
       this.listen();
-      void this.loadRewarded();
-      if (!this.adFree) void this.loadInterstitial();
+      this.loadAllRewarded();
+      this.loadAllInterstitials();
     } catch (e) {
       console.warn('Ads unavailable', e);
     }
@@ -181,58 +223,82 @@ export class Monetization {
 
   private listen() {
     const { AdMob, RewardAdPluginEvents, InterstitialAdPluginEvents } = this.admob!;
-    void AdMob.addListener(RewardAdPluginEvents.FailedToLoad, (e) => {
-      // Shows in `adb logcat` as Capacitor/Console: code 3 is "no fill" (normal for a new AdMob app for a while).
-      console.warn('Ads: rewarded video failed to load', e?.code, e?.message);
-      this.rewardedReady = false;
+    // Shows in `adb logcat` as Capacitor/Console: code 3 is "no fill" (normal for a new AdMob app for a while).
+    // Retrying is done per ad unit where it was loaded, below.
+    void AdMob.addListener(RewardAdPluginEvents.FailedToLoad, (e) => console.warn('Ads: rewarded video failed to load', e?.code, e?.message));
+    void AdMob.addListener(InterstitialAdPluginEvents.FailedToLoad, (e) => console.warn('Ads: interstitial failed to load', e?.code, e?.message));
+  }
+
+  /** Preloads one video for each distinct ad unit the reward placements use (just one unit until admob.json gives placements their own). */
+  private loadAllRewarded() {
+    for (const unit of new Set(REWARD_PLACEMENTS.map((p) => rewardedUnit(p)))) void this.loadRewarded(unit);
+  }
+
+  private loadAllInterstitials() {
+    if (this.adFree) return;
+    for (const unit of new Set(BREAK_PLACEMENTS.map((p) => interstitialUnit(p)))) void this.loadInterstitial(unit);
+  }
+
+  private async loadRewarded(unit: string) {
+    if (!this.admob || !this.canRequestAds || this.loading.has(unit)) return;
+    this.loading.add(unit);
+    try {
+      await this.admob.AdMob.prepareRewardVideoAd({ adId: unit, isTesting: TESTING });
+      this.rewardedLoaded.set(unit, Date.now());
+      this.refreshWhenStale(unit, () => this.rewardedLoaded, () => this.loadRewarded(unit));
+      this.onChange();
+    } catch {
+      this.rewardedLoaded.delete(unit);
       this.onChange();
       // Try again later rather than hammering the network.
-      window.setTimeout(() => void this.loadRewarded(), 60_000);
-    });
-    void AdMob.addListener(InterstitialAdPluginEvents.FailedToLoad, (e) => {
-      console.warn('Ads: interstitial failed to load', e?.code, e?.message);
-      this.interstitialReady = false;
-      window.setTimeout(() => void this.loadInterstitial(), 120_000);
-    });
-  }
-
-  private async loadRewarded() {
-    if (!this.admob || !this.canRequestAds) return;
-    try {
-      await this.admob.AdMob.prepareRewardVideoAd({ adId: REWARDED_ID, isTesting: TESTING });
-      this.rewardedReady = true;
-      this.onChange();
-    } catch {
-      this.rewardedReady = false;
+      window.setTimeout(() => void this.loadRewarded(unit), 60_000);
+    } finally {
+      this.loading.delete(unit);
     }
   }
 
-  private async loadInterstitial() {
-    if (!this.admob || !this.canRequestAds || this.adFree) return;
+  private async loadInterstitial(unit: string) {
+    if (!this.admob || !this.canRequestAds || this.adFree || this.loading.has(unit)) return;
+    this.loading.add(unit);
     try {
-      await this.admob.AdMob.prepareInterstitial({ adId: INTERSTITIAL_ID, isTesting: TESTING });
-      this.interstitialReady = true;
+      await this.admob.AdMob.prepareInterstitial({ adId: unit, isTesting: TESTING });
+      this.interstitialLoaded.set(unit, Date.now());
+      this.refreshWhenStale(unit, () => this.interstitialLoaded, () => this.loadInterstitial(unit));
     } catch {
-      this.interstitialReady = false;
+      this.interstitialLoaded.delete(unit);
+      window.setTimeout(() => void this.loadInterstitial(unit), 120_000);
+    } finally {
+      this.loading.delete(unit);
     }
+  }
+
+  /** Reloads an ad that is still unused once it's about to go stale. */
+  private refreshWhenStale(unit: string, loaded: () => Map<string, number>, reload: () => Promise<void>) {
+    const at = loaded().get(unit);
+    window.setTimeout(() => {
+      if (loaded().get(unit) !== at || this.busy) return;
+      loaded().delete(unit);
+      void reload();
+    }, AD_STALE_MS);
   }
 
   /**
    * Earns a reward: players who bought a pack get it right away, everyone else watches a video.
    * Resolves true when the reward should be given.
    */
-  async earnReward(): Promise<boolean> {
+  async earnReward(placement: RewardPlacement): Promise<boolean> {
     if (this.native && this.adFree && !this.busy) return true;
-    return this.showRewarded();
+    return this.showRewarded(placement);
   }
 
   /** Shows a rewarded video. Resolves true only if the player watched it to the end. */
-  private async showRewarded(): Promise<boolean> {
+  private async showRewarded(placement: RewardPlacement): Promise<boolean> {
     if (FAKE) return this.fakeAd(true);
-    if (!this.admob || !this.rewardedReady || this.busy) return false;
+    const unit = rewardedUnit(placement);
+    if (!this.admob || !this.rewardedLoaded.has(unit) || this.busy) return false;
     const { AdMob, RewardAdPluginEvents } = this.admob;
     this.busy = true;
-    this.rewardedReady = false;
+    this.rewardedLoaded.delete(unit);
     this.onChange();
     const handles: PluginListenerHandle[] = [];
     let rewarded = false;
@@ -246,7 +312,7 @@ export class Monetization {
             handles.push(await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => (rewarded = true)));
             handles.push(await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => resolve()));
             handles.push(await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => resolve()));
-            const item = await AdMob.showRewardVideoAd();
+            const item = await AdMob.showRewardVideoAd({ adId: unit });
             if (item && item.amount !== undefined) rewarded = true;
           } catch (e) {
             // Not loaded after all, or failed to show: no reward.
@@ -259,7 +325,7 @@ export class Monetization {
       await Promise.allSettled(handles.map((h) => h.remove()));
       this.busy = false;
       this.lastAdAt = Date.now();
-      void this.loadRewarded();
+      void this.loadRewarded(unit);
       this.onChange();
     }
     return rewarded;
@@ -270,25 +336,26 @@ export class Monetization {
    * `announce` runs first and the ad waits a moment, so the player is told an ad is coming (Families policy).
    * Resolves true if an ad was shown.
    */
-  async maybeInterstitial(releases: number, announce: () => void = () => {}): Promise<boolean> {
+  async maybeInterstitial(placement: BreakPlacement, releases: number, announce: () => void = () => {}): Promise<boolean> {
     if (FAKE) {
       if (this.adFree || releases < INTERSTITIAL_MIN_RELEASES) return false;
       announce();
-      console.info('[fake-ads] interstitial would show now');
+      console.info(`[fake-ads] ${placement} interstitial would show now`);
       this.countAd();
       return true;
     }
-    if (!this.admob || this.adFree || !this.interstitialReady || this.busy) return false;
+    const unit = interstitialUnit(placement);
+    if (!this.admob || this.adFree || !this.interstitialLoaded.has(unit) || this.busy) return false;
     const now = Date.now();
     if (releases < INTERSTITIAL_MIN_RELEASES) return false;
     if (now - this.sessionStart < SESSION_GRACE_MS || now - this.lastAdAt < INTERSTITIAL_GAP_MS) return false;
     this.busy = true;
-    this.interstitialReady = false;
+    this.interstitialLoaded.delete(unit);
     let shown = false;
     try {
       announce();
       await new Promise((r) => window.setTimeout(r, AD_BREAK_NOTICE_MS));
-      await this.admob.AdMob.showInterstitial();
+      await this.admob.AdMob.showInterstitial({ adId: unit });
       shown = true;
       this.countAd();
     } catch {
@@ -296,7 +363,7 @@ export class Monetization {
     } finally {
       this.busy = false;
       this.lastAdAt = Date.now();
-      void this.loadInterstitial();
+      void this.loadInterstitial(unit);
     }
     return shown;
   }
@@ -369,7 +436,7 @@ export class Monetization {
     this.supporter = supporter;
     writeKey(AD_FREE_KEY, removeAds ? '1' : null);
     writeKey(SUPPORTER_KEY, supporter ? '1' : null);
-    if (!this.adFree) void this.loadInterstitial();
+    this.loadAllInterstitials();
   }
 
   /** Buys "Remove ads" or the Supporter Pack. Returns an error message, or null on success. */

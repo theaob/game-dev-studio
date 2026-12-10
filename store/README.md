@@ -69,6 +69,23 @@ Play Console → **Create app**:
    | `rewardedId` | the rewarded ad unit, `ca-app-pub-…/…` |
    | `interstitialId` | the interstitial ad unit |
 
+   **Per-placement units (optional, to measure each ad separately).** AdMob reports by ad unit, so every place that plays an ad can have its own unit. In AdMob → Apps → Game Dev Studio → Ad units → **Add ad unit**, create one per row below (same format, any reward amount, rewarded ones with no server-side verification) and paste its ID under `placements` in `admob.json`. A placement left `""` keeps using the shared `rewardedId` / `interstitialId`, so you can fill them in one at a time.
+
+   | Key in `placements` | Format | Suggested AdMob name | Where it plays |
+   |---|---|---|---|
+   | `rewarded.investor` | Rewarded | `rw_investor` | Investor visit (Store, studio chip when in the red) |
+   | `rewarded.espresso` | Rewarded | `rw_espresso` | Free Espresso Bar (Store, studio chip) |
+   | `rewarded.research` | Rewarded | `rw_research` | Research grant (Store, studio chip) |
+   | `rewarded.headhunter` | Rewarded | `rw_headhunter` | Free rockstar search (Team tab) |
+   | `rewarded.pitch` | Rewarded | `rw_pitch` | Elevator pitch to investors (New game, Budget step) |
+   | `rewarded.pressTour` | Rewarded | `rw_press_tour` | Press tour (reviews screen, game page) |
+   | `rewarded.bailout` | Rewarded | `rw_bailout` | Bankruptcy bailout |
+   | `interstitial.reviews` | Interstitial | `int_reviews` | After closing a game's reviews |
+   | `interstitial.expo` | Interstitial | `int_expo` | After closing GameExpo results |
+   | `interstitial.goty` | Interstitial | `int_goty` | After a Game of the Year party |
+
+   Each new unit inherits the app's settings (G max rating, child-directed tagging is set in code). If you use mediation, add the new units to the mediation groups too.
+
    Empty IDs, the dev server and pull request builds show Google's **test ads**, which is what you want while testing. Builds from `main`, tags and manual runs show real ads. Never tap your own real ads.
 3. **Privacy & messaging** in AdMob: create a **GDPR** consent message for the app (and a US state message if you like). The game shows it automatically to players who need it and adds a *Privacy options* menu entry for them.
 4. **app-ads.txt**: it's at https://theaob.github.io/app-ads.txt (repo `theaob/theaob.github.io`), authorising publisher `pub-3615836489279250`. In the Play Console's **Store settings → Store listing contact details**, set the website to `https://theaob.github.io/` (the game's page is https://theaob.github.io/games/game-dev-studio/). AdMob checks the file within about a day of the app being linked to its Play listing; see AdMob → Apps → app-ads.txt.
