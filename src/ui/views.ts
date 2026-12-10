@@ -95,6 +95,8 @@ export interface RewardOffer {
   what: string;
   /** A shorter `what` for when the chip shares the row, e.g. "+$40.0K". */
   short: string;
+  /** What an ad chip says before `what`: "▶ Watch ad:" unless the reward sets its own. */
+  how?: string;
   /** Claiming plays a video ad (false for players who bought a pack): the chip is labelled and styled as an ad. */
   ad: boolean;
 }
@@ -133,7 +135,7 @@ function dockChips(state: GameState, offer: RewardOffer | null): string[] {
     const what = esc(shared ? offer.short : offer.what);
     chips.push(
       offer.ad
-        ? `<button class="ticker ad-chip" data-action="ad-reward" data-arg="${esc(offer.id)}" aria-label="Advertisement: ${esc(offer.text)}"><span class="ad-badge">AD</span><span class="chip-keep">▶ Watch ad:</span><span class="chip-fit">${what}</span></button>`
+        ? `<button class="ticker ad-chip" data-action="ad-reward" data-arg="${esc(offer.id)}" aria-label="Advertisement: ${esc(offer.text)}"><span class="ad-badge">AD</span><span class="chip-keep">${esc(offer.how ?? '▶ Watch ad:')}</span><span class="chip-fit">${what}</span></button>`
         : `<button class="ticker expo" data-action="ad-reward" data-arg="${esc(offer.id)}" aria-label="${esc(offer.text)}"><span class="chip-fit">🎁 ${what}</span></button>`,
     );
   }

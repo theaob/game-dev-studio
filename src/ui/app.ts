@@ -455,14 +455,15 @@ export class App {
     const ad = !v.adFree;
     const ready = (id: RewardId) => !rewardBlocker(s, id);
     // `what` follows "▶ Watch ad:" on an ad chip; `short` replaces it when the chip shares the row.
-    const offer = (id: RewardId, what: string, short: string, gift: string): RewardOffer =>
-      ad ? { id, ad, text: `▶ Watch ad: ${what}`, what, short } : { id, ad, text: `🎁 ${gift}`, what: gift, short };
+    // The Espresso chip skips "Watch ad" (Onur's call): the AD badge and ad styling still mark it.
+    const offer = (id: RewardId, what: string, short: string, gift: string, how = '▶ Watch ad:'): RewardOffer =>
+      ad ? { id, ad, how, text: `▶ Watch ad: ${what}`, what, short } : { id, ad, text: `🎁 ${gift}`, what: gift, short };
     if (s.cash < 0 && ready('investor')) {
       const cash = money(investorCash(s));
       return offer('investor', `+${cash} cash`, `+${cash}`, `In the red? Claim +${cash}`);
     }
     const a = s.activity;
-    if (a?.kind === 'game' && a.phase < 3 && !s.boosts?.coffee && ready('espresso')) return offer('espresso', 'Espresso Bar', 'Espresso', 'Free Espresso Bar');
+    if (a?.kind === 'game' && a.phase < 3 && !s.boosts?.coffee && ready('espresso')) return offer('espresso', 'Espresso Bar', 'Espresso Bar', 'Free Espresso Bar', '▶');
     if (a?.kind !== 'game' && ready('research')) return offer('research', `+${researchGrant(s)} RP`, `+${researchGrant(s)} RP`, `Research grant: +${researchGrant(s)} RP`);
     return null;
   }
