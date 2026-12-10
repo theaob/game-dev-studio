@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => false } }));
 
-import { STORE_URL, canShareGame, shareCardHtml, shareHeadline, shareText } from './share';
+import { STORE_URL, canShareGame, shareCardHtml, shareHeadline, shareText, type Shareable } from './share';
 
-const game = (over: Partial<Parameters<typeof shareText>[1]> = {}) => ({
+const game = (over: Partial<Shareable> = {}): Shareable => ({
   id: 3,
   name: 'Dragon Café',
   genre: 'casual',

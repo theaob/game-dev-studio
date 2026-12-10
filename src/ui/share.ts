@@ -21,7 +21,7 @@ export const APP_NAME = 'Game Dev Studio';
 /** Reviews this good (or any award) are worth showing off. */
 export const SHARE_MIN_SCORE = 8;
 
-type Shareable = Pick<ReleasedGame, 'name' | 'genre' | 'topic' | 'platform' | 'score' | 'reviews' | 'releaseWeek' | 'acclaim' | 'goty' | 'cover' | 'id' | 'series'>;
+export type Shareable = Pick<ReleasedGame, 'name' | 'genre' | 'topic' | 'platform' | 'score' | 'reviews' | 'releaseWeek' | 'acclaim' | 'goty' | 'cover' | 'id' | 'series'>;
 
 export function canShareGame(g: Pick<ReleasedGame, 'score' | 'acclaim' | 'goty'>): boolean {
   return g.goty !== undefined || g.score >= SHARE_MIN_SCORE || !!acclaimOf(g);
