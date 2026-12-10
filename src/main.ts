@@ -1,6 +1,9 @@
 import './ui/style.css';
 import '@fontsource-variable/bricolage-grotesque';
 import { App } from './ui/app';
+import { initSkin } from './ui/skin';
+
+initSkin();
 
 new App(document.getElementById('app')!);
 

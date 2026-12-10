@@ -1,0 +1,1113 @@
+/*
+ * PROTOTYPE: alternative interface styles ("skins"), picked with ?skin=<id> or Menu → Interface style.
+ * Each skin only restyles; markup and behaviour are shared. Everything is scoped to
+ * :root[data-skin='<id>'] so the default look is untouched when no skin is set.
+ *
+ *   arcade   – Arcade Cabinet: pixel font, notched pixel frames, coin-op buttons on a night-blue cabinet
+ *   jelly    – Jelly Candy: glossy squishy buttons with bevels and highlights, soft rounded cards
+ *   desk     – Studio Desk: keyboard keycap buttons, index-card panels with tape, graph-paper sheets
+ *   terminal – Dev Terminal: green phosphor console, monospace, [ BRACKETED ] commands
+ *
+ * Families policy: the ad (blue, dashed, AD badge) and in-app purchase (purple, IN-APP PURCHASE badge)
+ * styles are re-applied at the end of this file so no skin can blend them into game UI, and no skin
+ * uses blue or purple for its own controls.
+ */
+
+/* ======================================================================
+   1. ARCADE CABINET
+   ====================================================================== */
+
+:root[data-skin='arcade'] {
+  --bg: #1b2433;
+  --bg2: #232f42;
+  --card: #2c3a52;
+  --card2: #24314a;
+  --line: #3f5170;
+  --ink: #0c1018;
+  --text: #f4ecd6;
+  --muted: #9fb0c8;
+  --accent: #ff5b3a;
+  --accent-dark: #c23a1f;
+  --accent2: #ffcc33;
+  --good: #49e08a;
+  --bad: #ff5b5b;
+  --stage: #1b2433;
+  --display: 'Silkscreen', ui-monospace, monospace;
+  --pop: 0 4px 0 var(--ink);
+  --px: 3px;
+  color-scheme: dark;
+  /* A notched "pixel" frame: square box with the corners bitten out. */
+  --pixel-frame: 0 calc(-1 * var(--px)) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink), calc(-1 * var(--px)) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink);
+}
+
+:root[data-skin='arcade'] body {
+  background: var(--bg);
+}
+
+:root[data-skin='arcade'] .stage {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 100% 4px,
+    var(--bg);
+}
+
+/* Every boxy thing: square, pixel-notched, no soft shadows. */
+:root[data-skin='arcade'] :is(.hud-pill, .hud-btn, .res, .ticker, .panel-chip, .card, .dock-card, .summary, .slider, .review, .reception, .sequel-card, .stat, .icon-btn, .option, .pick-tile, .list-item, .store-item, .wz-close, .text-input, .chip, nav.tabs) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--pixel-frame), inset 0 -4px 0 rgba(0, 0, 0, 0.25), inset 0 3px 0 rgba(255, 255, 255, 0.06);
+  background: var(--card);
+  color: var(--text);
+}
+
+:root[data-skin='arcade'] :is(.option, .pick-tile, .list-item, .store-item) {
+  margin: var(--px);
+}
+
+:root[data-skin='arcade'] .studio-logo {
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:root[data-skin='arcade'] :is(.studio-name, .dock-title, .sheet h3, .card-title, .counter b, h2, .sheet h4, nav.tabs button, .wz-tab, .phase-chip, .pt-name) {
+  font-family: var(--display);
+  letter-spacing: 0.02em;
+}
+
+:root[data-skin='arcade'] :is(.sheet h3, .dock-title) {
+  text-transform: uppercase;
+  color: var(--accent2);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+:root[data-skin='arcade'] :is(h2, .sheet h4) {
+  color: var(--good);
+}
+
+/* Coin-op buttons: flat colour, light top edge, dark bottom ledge, hard pixel outline. */
+:root[data-skin='arcade'] .btn {
+  border: 0;
+  border-radius: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--accent);
+  color: #fff;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pixel-frame), inset 0 -5px 0 var(--accent-dark), inset 0 4px 0 rgba(255, 255, 255, 0.35);
+  margin: var(--px);
+  transition: none;
+}
+
+:root[data-skin='arcade'] .btn.big {
+  background: var(--accent2);
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow: var(--pixel-frame), inset 0 -6px 0 #c79400, inset 0 4px 0 rgba(255, 255, 255, 0.5);
+}
+
+:root[data-skin='arcade'] :is(.btn.ghost, .btn.tile) {
+  background: var(--card);
+  color: var(--text);
+  text-shadow: none;
+  box-shadow: var(--pixel-frame), inset 0 -5px 0 rgba(0, 0, 0, 0.35), inset 0 3px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[data-skin='arcade'] .btn.tile small {
+  font-family: var(--display);
+  font-size: 9px;
+  color: var(--muted);
+}
+
+:root[data-skin='arcade'] .btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: var(--pixel-frame), inset 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+:root[data-skin='arcade'] .btn.pulse {
+  animation: arcade-blink 1s steps(2) infinite;
+}
+
+@keyframes arcade-blink {
+  50% {
+    filter: brightness(1.15);
+  }
+}
+
+:root[data-skin='arcade'] .badge {
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--ink);
+  font-family: var(--display);
+}
+
+:root[data-skin='arcade'] :is(.option.on, .pick-tile.on) {
+  background: #3c4f22;
+  box-shadow: var(--pixel-frame), inset 0 0 0 3px var(--good);
+}
+
+:root[data-skin='arcade'] .pick-tile.on .pt-name {
+  color: var(--good);
+}
+
+:root[data-skin='arcade'] .phase-chip {
+  border-radius: 0;
+  border: 0;
+  background: var(--accent2);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:root[data-skin='arcade'] .bar,
+:root[data-skin='arcade'] .steps i {
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--ink);
+  background: #10161f;
+}
+
+:root[data-skin='arcade'] .bar > * {
+  border-radius: 0;
+  background-image: repeating-linear-gradient(90deg, transparent 0 6px, rgba(0, 0, 0, 0.35) 6px 8px);
+}
+
+:root[data-skin='arcade'] .dock .counter {
+  border-radius: 0;
+  border: 0;
+  background: #10161f;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+:root[data-skin='arcade'] .counter b {
+  font-size: 18px;
+}
+
+:root[data-skin='arcade'] nav.tabs button {
+  border-radius: 0;
+  font-size: 8.5px;
+  font-weight: 400;
+}
+
+:root[data-skin='arcade'] nav.tabs button.on {
+  background: var(--accent2);
+  color: var(--ink);
+  box-shadow: inset 0 -4px 0 #c79400;
+}
+
+:root[data-skin='arcade'] .sheet {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 100% 4px,
+    var(--bg);
+}
+
+:root[data-skin='arcade'] :is(.wz-num) {
+  border-radius: 0;
+  font-family: var(--display);
+}
+
+:root[data-skin='arcade'] input[type='range']::-webkit-slider-runnable-track {
+  border-radius: 0;
+  height: 10px;
+  background: #10161f;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:root[data-skin='arcade'] input[type='range']::-webkit-slider-thumb {
+  border-radius: 0;
+  width: 22px;
+  height: 26px;
+  margin-top: -8px;
+  border: 0;
+  background: var(--accent2);
+  box-shadow: 0 0 0 3px var(--ink), inset 0 -4px 0 #c79400;
+}
+
+:root[data-skin='arcade'] .tag {
+  border-radius: 0;
+}
+
+:root[data-skin='arcade'] .bubble,
+:root[data-skin='arcade'] .toast {
+  border-radius: 0;
+  font-family: var(--display);
+  font-size: 12px;
+}
+
+/* ======================================================================
+   2. JELLY CANDY
+   ====================================================================== */
+
+:root[data-skin='jelly'] {
+  --bg: #ffe9dc;
+  --bg2: #ffdccb;
+  --card: #ffffff;
+  --card2: #fff3ea;
+  --line: #f3c9b3;
+  --ink: #6b2f1c;
+  --text: #4a2418;
+  --muted: #a0705e;
+  --accent: #ff5e3a;
+  --accent-dark: #d23b1a;
+  --accent2: #ffbf1f;
+  --good: #22b573;
+  --stage: #ffe9dc;
+  --display: 'Lilita One', ui-rounded, system-ui, sans-serif;
+  --pop: 0 4px 0 rgba(107, 47, 28, 0.18);
+  --jelly-shadow: 0 6px 0 rgba(150, 70, 40, 0.16), 0 10px 22px rgba(150, 70, 40, 0.14);
+}
+
+:root[data-skin='jelly'] .stage {
+  background: radial-gradient(120% 80% at 50% 45%, #fff4ec 0%, var(--bg) 70%);
+}
+
+/* Soft pillowy panels: no ink outline, a white rim and a warm drop shadow. */
+:root[data-skin='jelly'] :is(.hud-pill, .hud-btn, .res, .ticker, .panel-chip, .card, .dock-card, .summary, .slider, .review, .reception, .sequel-card, .stat, .icon-btn, .option, .pick-tile, .list-item, .store-item, .wz-close, .text-input, .chip, nav.tabs) {
+  border: 0;
+  background: var(--card);
+  box-shadow: var(--jelly-shadow), inset 0 -3px 0 rgba(150, 70, 40, 0.08);
+}
+
+:root[data-skin='jelly'] :is(.card, .dock-card, .option, .list-item, .store-item, .slider, .summary) {
+  border-radius: 26px;
+}
+
+:root[data-skin='jelly'] .pick-tile {
+  border-radius: 22px;
+}
+
+:root[data-skin='jelly'] :is(.studio-name, .dock-title, .sheet h3, .card-title, .counter b, .hud-res b, .res b) {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+:root[data-skin='jelly'] :is(h2, .sheet h4) {
+  font-family: var(--display);
+  font-weight: 400;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+}
+
+/* Squishy gummy buttons: gradient body, glossy highlight, thick candy base. */
+:root[data-skin='jelly'] .btn {
+  position: relative;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(120, 30, 10, 0.35);
+  background: linear-gradient(#ff8a5c, #ff5e3a 55%, #f04a26);
+  box-shadow: 0 5px 0 var(--accent-dark), 0 9px 16px rgba(210, 59, 26, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+
+/* the shine on top of the jelly */
+:root[data-skin='jelly'] .btn::before {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 4px;
+  height: 38%;
+  border-radius: 999px;
+  background: linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+:root[data-skin='jelly'] .btn.big {
+  border-radius: 26px;
+  font-size: 22px;
+  background: linear-gradient(#5fe39e, #22b573 60%, #189a60);
+  box-shadow: 0 6px 0 #11764a, 0 12px 20px rgba(17, 118, 74, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  text-shadow: 0 2px 0 rgba(10, 80, 50, 0.4);
+}
+
+:root[data-skin='jelly'] :is(.btn.ghost, .btn.tile) {
+  color: var(--text);
+  text-shadow: none;
+  background: linear-gradient(#ffffff, #fff1e6);
+  box-shadow: 0 5px 0 #f0c2a8, 0 9px 14px rgba(150, 70, 40, 0.15), inset 0 2px 0 #fff;
+}
+
+:root[data-skin='jelly'] .btn.tile {
+  border-radius: 24px;
+}
+
+:root[data-skin='jelly'] .btn.tile small {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+:root[data-skin='jelly'] .btn:active:not(:disabled) {
+  transform: translateY(4px) scale(1.02, 0.97);
+  box-shadow: 0 1px 0 var(--accent-dark), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+:root[data-skin='jelly'] .btn.big:active:not(:disabled) {
+  box-shadow: 0 2px 0 #11764a, inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+:root[data-skin='jelly'] .badge {
+  border: 3px solid #fff;
+  background: linear-gradient(#ff7a5a, #f03a1a);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+:root[data-skin='jelly'] .boost-btn {
+  border: 0 !important;
+  border-radius: 22px !important;
+  background: linear-gradient(#ffe066, #ffbf1f 60%, #f5a300) !important;
+  box-shadow: 0 5px 0 #c27f00, inset 0 2px 0 rgba(255, 255, 255, 0.6) !important;
+}
+
+:root[data-skin='jelly'] :is(.option.on, .pick-tile.on) {
+  background: linear-gradient(#fff6d6, #ffe7a0);
+  box-shadow: 0 0 0 3px var(--accent2), var(--jelly-shadow);
+}
+
+:root[data-skin='jelly'] .phase-chip {
+  border: 0;
+  background: linear-gradient(#ffe066, #ffbf1f);
+  box-shadow: 0 2px 0 #c27f00;
+}
+
+:root[data-skin='jelly'] .bar {
+  border: 0;
+  height: 14px;
+  border-radius: 999px;
+  background: #f6dccd;
+  box-shadow: inset 0 2px 3px rgba(150, 70, 40, 0.2);
+}
+
+:root[data-skin='jelly'] .bar > * {
+  border-radius: 999px;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4);
+}
+
+:root[data-skin='jelly'] .steps i {
+  height: 8px;
+  border-radius: 999px;
+}
+
+:root[data-skin='jelly'] .dock .counter {
+  border: 0;
+  border-radius: 20px;
+  background: var(--card2);
+  box-shadow: inset 0 2px 4px rgba(150, 70, 40, 0.12);
+}
+
+:root[data-skin='jelly'] nav.tabs {
+  border-radius: 30px;
+}
+
+:root[data-skin='jelly'] nav.tabs button {
+  border-radius: 24px;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+
+:root[data-skin='jelly'] nav.tabs button.on {
+  background: linear-gradient(#ffe066, #ffbf1f);
+  color: var(--ink);
+  box-shadow: 0 3px 0 #c27f00, inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+
+:root[data-skin='jelly'] .sheet {
+  background: linear-gradient(#fff2e9, var(--bg));
+}
+
+:root[data-skin='jelly'] .wz-num {
+  font-family: var(--display);
+  font-weight: 400;
+}
+
+:root[data-skin='jelly'] input[type='range']::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 999px;
+  background: #f6dccd;
+  box-shadow: inset 0 2px 3px rgba(150, 70, 40, 0.2);
+}
+
+:root[data-skin='jelly'] input[type='range']::-webkit-slider-thumb {
+  width: 32px;
+  height: 32px;
+  margin-top: -9px;
+  border: 0;
+  background: radial-gradient(circle at 35% 30%, #fff 0 18%, #ff8a5c 20%, #ff5e3a 60%, #d23b1a);
+  box-shadow: 0 3px 0 var(--accent-dark), 0 6px 10px rgba(210, 59, 26, 0.35);
+}
+
+:root[data-skin='jelly'] .hud-btn {
+  border-radius: 50%;
+}
+
+/* ======================================================================
+   3. STUDIO DESK
+   ====================================================================== */
+
+:root[data-skin='desk'] {
+  --bg: #c99a6b;
+  --bg2: #b98a5c;
+  --card: #fffdf6;
+  --card2: #f3efe4;
+  --line: #d9d2c0;
+  --ink: #2b2420;
+  --text: #2b2420;
+  --muted: #7c6f62;
+  --accent: #d8402b;
+  --accent-dark: #9e2a19;
+  --accent2: #ffd84d;
+  --stage: #c99a6b;
+  --display: 'Permanent Marker', 'Comic Sans MS', cursive;
+  --mono: 'Space Mono', ui-monospace, monospace;
+  --pop: 0 3px 0 rgba(0, 0, 0, 0.25);
+  /* keycap: light top face, darker skirt below, soft desk shadow */
+  --keycap: inset 0 -6px 0 #c9c3b6, inset 0 0 0 1px #b4ad9e, 0 3px 0 #8f887a, 0 6px 8px rgba(40, 25, 10, 0.35);
+}
+
+/* A wooden desk under everything */
+:root[data-skin='desk'] .stage,
+:root[data-skin='desk'] body {
+  background:
+    repeating-linear-gradient(92deg, rgba(90, 50, 20, 0.08) 0 2px, transparent 2px 14px),
+    repeating-linear-gradient(88deg, rgba(255, 230, 190, 0.07) 0 1px, transparent 1px 23px),
+    linear-gradient(#cfa274, #bf8f60);
+}
+
+/* Paper cards: index cards with faint blue rules, a red margin line and a strip of tape. */
+:root[data-skin='desk'] :is(.card, .dock-card, .summary, .slider, .review, .reception, .sequel-card, .option, .list-item, .store-item) {
+  position: relative;
+  border: 0;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, transparent 22px, rgba(216, 64, 43, 0.35) 22px 23.5px, transparent 23.5px),
+    repeating-linear-gradient(transparent 0 23px, rgba(70, 120, 170, 0.16) 23px 24px),
+    var(--card);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 12px rgba(40, 25, 10, 0.28);
+}
+
+:root[data-skin='desk'] :is(.dock-card, .store-item:nth-child(odd), .slider:nth-child(even)) {
+  transform: rotate(-0.4deg);
+}
+
+:root[data-skin='desk'] :is(.store-item:nth-child(even), .slider:nth-child(odd)) {
+  transform: rotate(0.35deg);
+}
+
+:root[data-skin='desk'] :is(.dock-card, .store-item, .slider)::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 74px;
+  height: 20px;
+  margin-left: -37px;
+  transform: rotate(-3deg);
+  background: rgba(255, 246, 200, 0.75);
+  border-left: 1px dashed rgba(0, 0, 0, 0.08);
+  border-right: 1px dashed rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* HUD: paper luggage tags */
+:root[data-skin='desk'] :is(.hud-pill, .res, .ticker, .panel-chip, .stat) {
+  border: 0;
+  border-radius: 4px;
+  background: var(--card);
+  box-shadow: 0 4px 8px rgba(40, 25, 10, 0.3);
+}
+
+:root[data-skin='desk'] :is(.res b, .hud-res b, .counter b, .date, .wz-cost b, .slider-head b) {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+
+:root[data-skin='desk'] :is(.studio-name, .dock-title, .sheet h3, .card-title) {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+:root[data-skin='desk'] :is(h2, .sheet h4) {
+  font-family: var(--mono);
+  color: var(--ink);
+  background: var(--accent2);
+  display: table;
+  padding: 1px 8px;
+  transform: rotate(-1deg);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.18);
+}
+
+/* Keyboard keycaps */
+:root[data-skin='desk'] :is(.btn, .hud-btn, .wz-close, .icon-btn) {
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink);
+  background: linear-gradient(#fbf9f3, #e9e4d8);
+  box-shadow: var(--keycap);
+  font-family: var(--mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  padding-bottom: 5px;
+  transition: transform 0.05s, box-shadow 0.05s;
+}
+
+:root[data-skin='desk'] .btn:not(.ghost):not(.tile):not(.big) {
+  color: #fff;
+  background: linear-gradient(#ea5a43, #d23d27);
+  box-shadow: inset 0 -6px 0 #a42c18, inset 0 0 0 1px #8e2414, 0 3px 0 #6e1a0e, 0 6px 8px rgba(40, 25, 10, 0.35);
+}
+
+/* The big one is the red ENTER key */
+:root[data-skin='desk'] .btn.big {
+  color: #fff;
+  font-size: 18px;
+  border-radius: 12px;
+  background: linear-gradient(#ea5a43, #d23d27);
+  box-shadow: inset 0 -7px 0 #a42c18, inset 0 0 0 1px #8e2414, 0 4px 0 #6e1a0e, 0 8px 10px rgba(40, 25, 10, 0.4);
+}
+
+:root[data-skin='desk'] .btn.big::after {
+  content: '⏎';
+  margin-left: 6px;
+  opacity: 0.7;
+}
+
+:root[data-skin='desk'] .btn.tile small {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+:root[data-skin='desk'] :is(.btn, .hud-btn):active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 -3px 0 #c9c3b6, inset 0 0 0 1px #b4ad9e, 0 0 0 #8f887a, 0 2px 3px rgba(40, 25, 10, 0.3);
+}
+
+:root[data-skin='desk'] .boost-btn {
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(#ffe57a, #ffd23a) !important;
+  box-shadow: inset 0 -6px 0 #d9a91a, 0 3px 0 #9c7a10, 0 6px 8px rgba(40, 25, 10, 0.35) !important;
+  font-family: var(--mono);
+}
+
+/* Selection: circled with a red marker */
+:root[data-skin='desk'] :is(.option.on, .pick-tile.on) {
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--accent), 0 6px 12px rgba(40, 25, 10, 0.28);
+}
+
+:root[data-skin='desk'] .pick-tile {
+  border: 0;
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: 0 3px 6px rgba(40, 25, 10, 0.25);
+}
+
+:root[data-skin='desk'] .pick-tile .pt-name {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+:root[data-skin='desk'] .phase-chip {
+  border: 0;
+  border-radius: 2px;
+  background: var(--accent2);
+  font-family: var(--mono);
+  transform: rotate(-2deg);
+}
+
+:root[data-skin='desk'] .dock .counter {
+  border: 1.5px dashed #b9b09c;
+  border-radius: 4px;
+  background: transparent;
+}
+
+:root[data-skin='desk'] .bar {
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  background: #fff;
+}
+
+:root[data-skin='desk'] .bar > * {
+  border-radius: 0;
+}
+
+/* Sheets are a pad of graph paper */
+:root[data-skin='desk'] .sheet {
+  background:
+    linear-gradient(rgba(70, 120, 170, 0.13) 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg, rgba(70, 120, 170, 0.13) 1px, transparent 1px) 0 0 / 18px 18px,
+    #f6f3ea;
+}
+
+:root[data-skin='desk'] nav.tabs {
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(#3b3631, #2a2622);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+:root[data-skin='desk'] nav.tabs button {
+  border-radius: 8px;
+  color: #c9bfb2;
+  font-family: var(--mono);
+  font-size: 9.5px;
+}
+
+:root[data-skin='desk'] nav.tabs button.on {
+  color: var(--ink);
+  background: linear-gradient(#fbf9f3, #e9e4d8);
+  box-shadow: inset 0 -4px 0 #c9c3b6;
+}
+
+:root[data-skin='desk'] .wz-num {
+  font-family: var(--mono);
+}
+
+:root[data-skin='desk'] .text-input {
+  border: 0;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--display);
+}
+
+/* Sliders: a mixing-desk fader */
+:root[data-skin='desk'] input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #2b2420;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-skin='desk'] input[type='range']::-webkit-slider-thumb {
+  width: 20px;
+  height: 34px;
+  margin-top: -14px;
+  border-radius: 4px;
+  border: 0;
+  background: linear-gradient(90deg, #ddd8cc, #fbf9f3 45%, #c9c3b6), #eee;
+  box-shadow: inset 0 15px 0 -13px #d8402b, 0 3px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* ======================================================================
+   4. DEV TERMINAL
+   ====================================================================== */
+
+:root[data-skin='terminal'] {
+  --bg: #0b110d;
+  --bg2: #0f1712;
+  --card: #0f1a13;
+  --card2: #0c140f;
+  --line: #1f4a2c;
+  --ink: #36ff7a;
+  --text: #c8ffd8;
+  --muted: #5fae7a;
+  --accent: #36ff7a;
+  --accent-dark: #1fb052;
+  --accent2: #ffb020;
+  --good: #36ff7a;
+  --bad: #ff5f56;
+  --design: #6fd3ff;
+  --tech: #ffb020;
+  --stage: #0b110d;
+  --display: 'Space Mono', ui-monospace, monospace;
+  --pop: none;
+  --glow: 0 0 10px rgba(54, 255, 122, 0.35);
+  color-scheme: dark;
+}
+
+:root[data-skin='terminal'] body,
+:root[data-skin='terminal'] #app {
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 13.5px;
+}
+
+:root[data-skin='terminal'] .stage {
+  background: radial-gradient(120% 90% at 50% 45%, #10241a 0%, var(--bg) 70%);
+}
+
+/* scanlines over the whole UI */
+:root[data-skin='terminal'] #app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px);
+}
+
+:root[data-skin='terminal'] :is(.hud-pill, .hud-btn, .res, .ticker, .panel-chip, .card, .dock-card, .summary, .slider, .review, .reception, .sequel-card, .stat, .icon-btn, .option, .pick-tile, .list-item, .store-item, .wz-close, .text-input, .chip, nav.tabs) {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: rgba(10, 22, 14, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(54, 255, 122, 0.06);
+  color: var(--text);
+}
+
+:root[data-skin='terminal'] :is(.dock-card, .store-item, .slider, .card) {
+  border-color: var(--accent-dark);
+  box-shadow: var(--glow), inset 0 0 18px rgba(54, 255, 122, 0.05);
+}
+
+:root[data-skin='terminal'] :is(.studio-name, .dock-title, .sheet h3, .card-title, .counter b) {
+  font-family: var(--display);
+  color: var(--ink);
+  text-shadow: var(--glow);
+}
+
+:root[data-skin='terminal'] .sheet h3::before {
+  content: '> ';
+  color: var(--accent2);
+}
+
+:root[data-skin='terminal'] .sheet h3::after {
+  content: '_';
+  animation: term-caret 1s steps(2) infinite;
+}
+
+@keyframes term-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+:root[data-skin='terminal'] :is(h2, .sheet h4) {
+  color: var(--accent2);
+  font-family: var(--display);
+}
+
+:root[data-skin='terminal'] :is(h2, .sheet h4)::before {
+  content: '// ';
+  opacity: 0.6;
+}
+
+/* Commands: [ NEW GAME ] */
+:root[data-skin='terminal'] .btn {
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-shadow: var(--glow);
+  box-shadow: var(--glow), inset 0 0 12px rgba(54, 255, 122, 0.12);
+  transition: none;
+}
+
+:root[data-skin='terminal'] .btn:not(.tile)::before {
+  content: '[';
+  opacity: 0.7;
+}
+
+:root[data-skin='terminal'] .btn:not(.tile)::after {
+  content: ']';
+  opacity: 0.7;
+}
+
+:root[data-skin='terminal'] .btn.big {
+  background: var(--accent);
+  color: #04140a;
+  text-shadow: none;
+  box-shadow: 0 0 18px rgba(54, 255, 122, 0.55);
+}
+
+:root[data-skin='terminal'] .btn.ghost {
+  border-color: var(--line);
+  color: var(--muted);
+  box-shadow: none;
+  text-shadow: none;
+}
+
+:root[data-skin='terminal'] .btn.tile {
+  background: rgba(10, 22, 14, 0.92);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+:root[data-skin='terminal'] .btn.tile small {
+  font-family: var(--display);
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+:root[data-skin='terminal'] .btn:active:not(:disabled) {
+  transform: none;
+  filter: brightness(1.4);
+}
+
+:root[data-skin='terminal'] .btn.pulse {
+  animation: none;
+}
+
+:root[data-skin='terminal'] .badge {
+  border-radius: 2px;
+  border: 0;
+  background: var(--accent2);
+  color: #1a1000;
+}
+
+:root[data-skin='terminal'] .boost-btn {
+  border: 1px solid var(--accent2) !important;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: var(--accent2) !important;
+  box-shadow: 0 0 10px rgba(255, 176, 32, 0.35) !important;
+}
+
+:root[data-skin='terminal'] :is(.option.on, .pick-tile.on) {
+  background: rgba(54, 255, 122, 0.14);
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+
+:root[data-skin='terminal'] .phase-chip {
+  border-radius: 2px;
+  border: 1px solid var(--accent2);
+  background: transparent;
+  color: var(--accent2);
+}
+
+:root[data-skin='terminal'] .bar {
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: #06100a;
+}
+
+:root[data-skin='terminal'] .bar > * {
+  border-radius: 0;
+  background-image: repeating-linear-gradient(90deg, transparent 0 5px, rgba(0, 0, 0, 0.55) 5px 7px);
+}
+
+:root[data-skin='terminal'] .steps i {
+  border-radius: 0;
+  background: #163020;
+}
+
+:root[data-skin='terminal'] .dock .counter {
+  border: 1px dashed var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+:root[data-skin='terminal'] .sheet {
+  background: var(--bg);
+}
+
+:root[data-skin='terminal'] nav.tabs button {
+  border-radius: 0;
+  font-family: var(--display);
+  font-size: 9.5px;
+}
+
+:root[data-skin='terminal'] nav.tabs button.on {
+  background: rgba(54, 255, 122, 0.14);
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+:root[data-skin='terminal'] .wz-num {
+  border-radius: 0;
+  font-family: var(--display);
+}
+
+:root[data-skin='terminal'] input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 0;
+  background: var(--line);
+}
+
+:root[data-skin='terminal'] input[type='range']::-webkit-slider-thumb {
+  width: 16px;
+  height: 26px;
+  margin-top: -11px;
+  border-radius: 0;
+  border: 0;
+  background: var(--accent);
+  box-shadow: var(--glow);
+}
+
+:root[data-skin='terminal'] .studio-logo {
+  border-radius: 2px;
+  border: 1px solid var(--accent);
+  background: transparent;
+}
+
+:root[data-skin='terminal'] .bubble,
+:root[data-skin='terminal'] .toast {
+  border-radius: 2px;
+}
+
+/* ======================================================================
+   Families policy guard: ads and real-money offers keep their own look in every skin.
+   ====================================================================== */
+
+:root[data-skin] :is(.option.ad-offer, .option.iap-offer, .ticker.ad-chip) {
+  --text: #1c2233;
+  --muted: #4a5568;
+  --ink: #1c2233;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+:root[data-skin] .option.ad-offer {
+  background: #e6f0ff !important;
+  border: 2px dashed #1a56b8 !important;
+  box-shadow: none !important;
+  color: #10233f !important;
+  transform: none !important;
+}
+
+:root[data-skin] .option.iap-offer {
+  background: #f1e9ff !important;
+  border: 2px dashed #6b3fb5 !important;
+  box-shadow: none !important;
+  color: #24123f !important;
+  transform: none !important;
+}
+
+:root[data-skin] :is(.option.ad-offer, .option.iap-offer)::before {
+  display: none !important;
+}
+
+:root[data-skin] :is(.option.ad-offer, .option.iap-offer) :is(.muted, .sub, small) {
+  color: #4a5568 !important;
+}
+
+:root[data-skin] .btn.ad-btn {
+  background: #1a56b8 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+  box-shadow: 0 2px 0 #0f3a80 !important;
+}
+
+:root[data-skin] .btn.ad-btn::before,
+:root[data-skin] .btn.ad-btn::after {
+  content: none !important;
+  display: none !important;
+}
+
+:root[data-skin] .ticker.ad-chip {
+  background: #e6f0ff !important;
+  border: 2px dashed #1a56b8 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  color: #12408c !important;
+}
+
+:root[data-skin] :is(.ad-badge, .iap-badge) {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+/* ---------- per-skin fixes found in screenshots ---------- */
+
+:root[data-skin='arcade'] .toast,
+:root[data-skin='terminal'] .toast {
+  background: var(--card);
+  color: var(--text);
+}
+
+:root[data-skin='arcade'] .toast {
+  border: 0;
+  box-shadow: var(--pixel-frame);
+}
+
+:root[data-skin='terminal'] .toast {
+  border: 1px solid var(--accent);
+  box-shadow: var(--glow);
+}
+
+:root[data-skin='arcade'] .pick-tile .pt-name {
+  font-size: 8px;
+}
+
+:root[data-skin='arcade'] .boost-btn {
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--ink);
+  box-shadow: var(--pixel-frame), inset 0 -5px 0 #c79400 !important;
+}
+
+:root[data-skin='arcade'] .boost-btn small {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 9px;
+}
+
+:root[data-skin='arcade'] .wz-tab.here,
+:root[data-skin='terminal'] .wz-tab.here {
+  color: var(--accent2);
+}
+
+:root[data-skin='arcade'] .wz-tab.here .wz-num {
+  background: var(--accent2);
+  border: 0;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:root[data-skin='terminal'] .wz-tab.here .wz-num {
+  background: transparent;
+  border: 1px solid var(--accent2);
+  color: var(--accent2);
+  box-shadow: none;
+}
+
+:root[data-skin='arcade'] .wz-cost b,
+:root[data-skin='terminal'] .wz-cost b {
+  color: var(--text);
+}
+
+:root[data-skin] .hud-btn.paused {
+  background: var(--accent);
+  color: #fff;
+}
+
+:root[data-skin='jelly'] .boost-btn,
+:root[data-skin='desk'] .boost-btn {
+  color: var(--ink);
+}
+
+:root[data-skin='desk'] .wz-foot {
+  background: #f6f3ea;
+  border-top: 1px solid var(--line);
+}
+
+:root[data-skin='terminal'] .btn {
+  font-size: 13px;
+  letter-spacing: 0;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+:root[data-skin='terminal'] .btn.big {
+  font-size: 16px;
+}
+
+:root[data-skin='terminal'] .pick-tile .pt-name {
+  font-size: 10px;
+  letter-spacing: -0.02em;
+}
+
+:root[data-skin='terminal'] .chip {
+  letter-spacing: -0.03em;
+}
