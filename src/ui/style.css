@@ -1537,10 +1537,10 @@ nav.tabs .dot {
 
 /* ---------- New game wizard ---------- */
 
-/* One fixed height for every step, so the sheet doesn't jump as you move through it. */
-#sheet-root[data-kind='newGame'] .sheet {
-  height: 92vh;
-  height: 92dvh;
+/* The wizard is a full-screen sheet like every other (see .sheet): don't give it
+   its own height, or the screen behind shows through below the footer. The body
+   is a column so .wz fills it and Back / Next sit on the bottom edge. */
+#sheet-root[data-kind='newGame'] .sheet-body {
   display: flex;
   flex-direction: column;
   padding-bottom: 0;
