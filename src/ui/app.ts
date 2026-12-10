@@ -47,7 +47,9 @@ const BLOCKING: Sheet['kind'][] = ['welcome', 'focus', 'review', 'gameOver', 'de
  * button row at the end of the content is lifted into a footer pinned to the
  * bottom of the screen, so Close/Continue is always in reach.
  */
-function fillSheet(sheet: HTMLElement, inner: string) {
+function fillSheet(sheet: HTMLElement, inner: string, keepScroll = false) {
+  const old = sheet.querySelector<HTMLElement>('.sheet-body');
+  const top = keepScroll && old ? old.scrollTop : 0;
   const body = document.createElement('div');
   body.className = 'sheet-body';
   body.innerHTML = inner;
@@ -58,6 +60,22 @@ function fillSheet(sheet: HTMLElement, inner: string) {
     nodes.push(last);
   }
   sheet.replaceChildren(...nodes);
+  // Buying, building or toggling something redraws the sheet; keep the player's place in the list.
+  if (top) body.scrollTop = top;
+}
+
+/** Which page of a sheet is showing: a new page starts at the top, a redraw of the same one keeps its scroll. */
+function sheetPage(sheet: Sheet): string {
+  switch (sheet.kind) {
+    case 'newGame':
+      return `newGame:${sheet.step}`;
+    case 'focus':
+      return `focus:${sheet.phase}`;
+    case 'gameDetail':
+      return `gameDetail:${sheet.id}`;
+    default:
+      return sheet.kind;
+  }
 }
 
 /** How long to wait for the 3D office before settling on the 2D one. */
@@ -569,13 +587,16 @@ export class App {
     const existing = host.querySelector<HTMLElement>('.sheet');
     if (existing && host.dataset.kind === this.sheet.kind) {
       if (this.html.sheet !== inner) {
-        fillSheet(existing, inner);
+        const page = sheetPage(this.sheet);
+        fillSheet(existing, inner, host.dataset.page === page);
+        host.dataset.page = page;
         this.tooltip.refresh();
       }
     } else {
       host.innerHTML = `<div class="overlay" data-overlay><div class="sheet" role="dialog" aria-modal="true"></div></div>`;
       fillSheet(host.querySelector<HTMLElement>('.sheet')!, inner);
       host.dataset.kind = this.sheet.kind;
+      host.dataset.page = sheetPage(this.sheet);
       host.querySelector<HTMLInputElement>('input.text-input')?.focus({ preventScroll: true });
     }
     this.html.sheet = inner;
