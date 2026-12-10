@@ -1,4 +1,4 @@
-import { cycleSkin } from './skin';
+import { cycleThemeMode } from './theme';
 import { bestEngine, startEngine, suggestEngineName, unlockedFeatures } from '../core/engines';
 import { rollCover } from './cover';
 import { resolveDecision } from '../core/events';
@@ -832,8 +832,8 @@ export class App {
       case 'menu':
         this.open({ kind: 'menu' });
         return;
-      case 'cycle-skin':
-        cycleSkin();
+      case 'cycle-theme':
+        cycleThemeMode();
         this.render();
         this.renderSheet();
         return;

@@ -137,16 +137,16 @@ interface Rig {
 
 const BACKDROP_DAY = new THREE.Color('#e6d8bd');
 const BACKDROP_NIGHT = new THREE.Color('#5a4e42');
-/** PROTOTYPE skins: the tabletop takes the skin's --stage colour. */
-const skinBackdrop = { skin: '', day: BACKDROP_DAY.clone() };
+/** The tabletop takes the theme's --stage colour (light or dark mode). */
+const themeBackdrop = { theme: '', day: BACKDROP_DAY.clone() };
 function backdropDay(): THREE.Color {
-  const skin = document.documentElement.dataset.skin ?? '';
-  if (skin !== skinBackdrop.skin) {
-    skinBackdrop.skin = skin;
-    const css = skin ? getComputedStyle(document.documentElement).getPropertyValue('--stage').trim() : '';
-    skinBackdrop.day.set(css || '#e6d8bd');
+  const theme = document.documentElement.dataset.theme ?? '';
+  if (theme !== themeBackdrop.theme) {
+    themeBackdrop.theme = theme;
+    const css = getComputedStyle(document.documentElement).getPropertyValue('--stage').trim();
+    themeBackdrop.day.set(css || '#e6d8bd');
   }
-  return skinBackdrop.day;
+  return themeBackdrop.day;
 }
 
 const PANTS = ['#2a2f45', '#3a3a44', '#4a3a2a', '#1f3a4a'];
