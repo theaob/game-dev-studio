@@ -25,6 +25,7 @@ import type { OfficeView } from './office-view';
 import { money, num, roundMoney } from './format';
 import { focusLean, newGameReachable, renderSheet, type Sheet } from './sheets';
 import { ChartTooltip } from './tooltip';
+import { shareGame } from './share';
 import { gotyCelebration, releaseCelebration, throwParty } from './celebration';
 import { Monetization, REMOVE_ADS_PRODUCT, SUPPORTER_PRODUCT, type BreakPlacement } from './monetization';
 import { PlayGames } from './play-games';
@@ -94,6 +95,8 @@ export class App {
   private acc = 0;
   private last = 0;
   private reviewTimer = 0;
+  /** A share card is being drawn: ignore repeat taps until the share sheet is up. */
+  private sharing = false;
   private html: Record<string, string> = {};
   private els: Record<'top' | 'scroll' | 'scene' | 'dock' | 'main' | 'nav' | 'sheet' | 'fx' | 'toasts', HTMLElement>;
   /** Speed to resume at when un-pausing. */
@@ -1192,6 +1195,17 @@ export class App {
       case 'game-detail':
         this.open({ kind: 'gameDetail', id: Number(arg) });
         return;
+      case 'share-game': {
+        const g = s?.released.find((x) => x.id === Number(arg));
+        if (!g || this.sharing) return;
+        this.sharing = true;
+        void shareGame(s!.studioName, g).then((r) => {
+          this.sharing = false;
+          if (r === 'downloaded') this.toast('📸 Picture saved and the link copied. Post it anywhere!', 'good');
+          else if (r === 'failed') this.toast("Couldn't open sharing on this device.", 'bad');
+        });
+        return;
+      }
 
       // New game wizard
       case 'random-name':

@@ -39,11 +39,12 @@ import { onSale, paybackWeek, profit, returnMultiple, revenueRank, totalCost, ve
 import { moneyChart, spendBar, weeklyChart } from './charts';
 import { PITCH_COOLDOWN, PRESS_TOUR_BOOST, REWARDS, bailoutCash, canBailout, pitchBlocker, pressTourBlocker, pressTourCopies, rewardAmount, rewardBlocker, rewardCooldown, type Reward } from '../core/rewards';
 import type { MonetizationView, RewardPlacement } from './monetization';
+import { canShareGame } from './share';
 import { coverArt } from './cover';
 import { RIVALS } from '../core/industry';
 import { VENTURES, VENTURE_OFFICE, licenseCost, phaseWeeks, platformFit, acquirableRivals, acquireBlocker, acquisitionFans, acquisitionPrice, hasVenture, ventureBlocker, venturePrice, type Venture } from '../core/ventures';
 import { BOOTHS, EXPO_BOOKING_WEEKS, MAX_HYPE, PROMOS, SALES_PUSHES, boothById, boothPrice, hypeEffect, promoPrice, salesPushPrice, weeksToExpo } from '../core/marketing';
-import type { GameProject, GameSpec, GameState, ReleaseReport } from '../core/types';
+import type { GameProject, GameSpec, GameState, ReleaseReport, ReleasedGame } from '../core/types';
 import { esc, money, num, scoreClass } from './format';
 import type { StoreItem } from '../core/data';
 import { DECOR, FLOOR_PAINTS, SUPPORTER_DECOR, WALL_PAINTS, decorPrice, isPlaced, ownsDecor, paintPrice, trophyCount } from '../core/decor';
@@ -793,7 +794,7 @@ function review(state: GameState, report: ReleaseReport, shown: number, ads: Mon
       <h4>What we learned</h4>
       <ul class="insights">${report.insights.map((i) => `<li class="${i.kind}">${esc(i.text)}</li>`).join('')}</ul>
       ${pressTourOffer(state, g.id, ads)}
-      <div class="btn-row"><button class="btn big" data-action="close">Continue</button></div>`
+      <div class="btn-row">${shareButton(g)}<button class="btn big" data-action="close">Continue</button></div>`
         : '<div class="btn-row"><button class="btn ghost" data-action="skip-reviews">Skip</button></div>'
     }`;
 }
@@ -848,7 +849,12 @@ function gameDetail(state: GameState, id: number, ads: MonetizationView = NO_ADS
       <div class="line"><span>Design / Tech / Bugs</span><span>${g.design} / ${g.tech} / ${g.bugs}</span></div>
       <div class="line"><span>Development time</span><span>${g.devWeeks} weeks</span></div>
     </div>
-    <div class="btn-row"><button class="btn ghost" data-action="close">Close</button></div>`;
+    <div class="btn-row">${shareButton(g)}<button class="btn ghost" data-action="close">Close</button></div>`;
+}
+
+/** Share a GOTY winner or a well-reviewed game: the picture and the store link go to the share sheet. */
+export function shareButton(g: ReleasedGame): string {
+  return canShareGame(g) ? `<button class="btn share-btn" data-action="share-game" data-arg="${g.id}" aria-label="Share ${esc(g.name)}">📤 Share</button>` : '';
 }
 
 function menu(state: GameState | null, saved: boolean | undefined, ads: MonetizationView, unlocked: Record<string, Unlock>): string {
