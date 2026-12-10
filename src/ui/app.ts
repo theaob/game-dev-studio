@@ -22,7 +22,7 @@ import { OfficeScene } from './office';
 import { OfficeLoading, hasWebGL } from './office-loading';
 import { CAT_ID } from './office-common';
 import type { OfficeView } from './office-view';
-import { money, num } from './format';
+import { money, num, roundMoney } from './format';
 import { focusLean, newGameReachable, renderSheet, type Sheet } from './sheets';
 import { ChartTooltip } from './tooltip';
 import { gotyCelebration, releaseCelebration, throwParty } from './celebration';
@@ -30,7 +30,7 @@ import { Monetization, REMOVE_ADS_PRODUCT, SUPPORTER_PRODUCT } from './monetizat
 import { PlayGames } from './play-games';
 import { claimBailout, claimPressTour, claimReward, investorCash, pressTourBlocker, researchGrant, rewardBlocker, type RewardId } from '../core/rewards';
 import { buyDecor, decorById, repaint, toggleDecor, type DecorId } from '../core/decor';
-import { DEFAULT_COLLECTION_SORT, SPEEDS, collectionDefaultDesc, dockLayoutKey, renderDock, renderGames, type CollectionKey, type CollectionSort, renderNav, renderNews, renderResearch, renderStaff, renderTopbar, type RewardOffer, type Tab } from './views';
+import { DEFAULT_COLLECTION_SORT, SPEEDS, collectionDefaultDesc, dockLayoutKey, fitDockChips, renderDock, renderGames, type CollectionKey, type CollectionSort, renderNav, renderNews, renderResearch, renderStaff, renderTopbar, type RewardOffer, type Tab } from './views';
 
 type StatKey = 'cash' | 'fans' | 'rp';
 
@@ -471,12 +471,18 @@ export class App {
     // Families policy: anything that plays an ad must not look like game content. Chips that play one
     // carry an AD badge, say "Watch ad" and get their own style (see .ad-chip); supporters get a plain 🎁 chip.
     const ad = !v.adFree;
-    const how = ad ? '▶ Watch ad:' : '🎁';
     const ready = (id: RewardId) => !rewardBlocker(s, id);
-    if (s.cash < 0 && ready('investor')) return { id: 'investor', ad, text: ad ? `${how} +${money(investorCash(s))} cash` : `${how} In the red? Claim +${money(investorCash(s))}` };
+    // `what` follows "▶ Watch ad:" on an ad chip; `short` replaces it when the chip shares the row.
+    // The Espresso chip skips "Watch ad" (Onur's call): the AD badge and ad styling still mark it.
+    const offer = (id: RewardId, what: string, short: string, gift: string, how?: string): RewardOffer =>
+      ad ? { id, ad, how, text: `▶ Watch ad: ${what}`, what, short } : { id, ad, text: `🎁 ${gift}`, what: gift, short };
+    if (s.cash < 0 && ready('investor')) {
+      const cash = money(investorCash(s));
+      return offer('investor', `+${cash} cash`, `+${roundMoney(investorCash(s))}`, `In the red? Claim +${cash}`);
+    }
     const a = s.activity;
-    if (a?.kind === 'game' && a.phase < 3 && !s.boosts?.coffee && ready('espresso')) return { id: 'espresso', ad, text: `${how} ${ad ? 'Espresso Bar' : 'Free Espresso Bar'}` };
-    if (a?.kind !== 'game' && ready('research')) return { id: 'research', ad, text: `${how} ${ad ? '' : 'Research grant: '}+${researchGrant(s)} RP` };
+    if (a?.kind === 'game' && a.phase < 3 && !s.boosts?.coffee && ready('espresso')) return offer('espresso', 'Espresso Bar', 'Espresso Bar', 'Free Espresso Bar', '▶');
+    if (a?.kind !== 'game' && ready('research')) return offer('research', `+${researchGrant(s)} RP`, `+${researchGrant(s)} RP`, `Research grant: +${researchGrant(s)} RP`);
     return null;
   }
 
@@ -531,11 +537,15 @@ export class App {
     const key = `${dockLayoutKey(s, offer)}|${step ?? ''}|${window.innerWidth}x${window.innerHeight}`;
     const measured = this.dockFit?.key === key;
     this.set('dock', coach + renderDock(s, offer, this.dockCompact ?? (measured && this.dockFit!.compact)));
+    fitDockChips(this.els.dock);
     if (this.dockCompact !== null || measured || s.activity?.kind !== 'game') return;
     const room = this.els.dock.getBoundingClientRect().top - this.els.top.getBoundingClientRect().bottom;
     const compact = room < MIN_OFFICE_VIEW;
     this.dockFit = { key, compact };
-    if (compact) this.set('dock', coach + renderDock(s, offer, true));
+    if (compact) {
+      this.set('dock', coach + renderDock(s, offer, true));
+      fitDockChips(this.els.dock);
+    }
   }
 
   private render() {

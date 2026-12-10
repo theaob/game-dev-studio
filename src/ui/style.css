@@ -3670,21 +3670,47 @@ canvas.office {
 
 /* ---------- Dock: chips in one row, a compact game card ---------- */
 
+/* Chips wrap onto a second row instead of being cut off. Only a single chip wider than the screen
+   shrinks, and then only its .chip-fit text truncates: the ad chip's AD badge and "Watch ad" never do. */
 .dock-chips {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
 }
 
 .dock-chips .ticker {
   align-self: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   max-width: 100%;
   padding: 5px 11px;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.dock-chips .chip-keep,
+.dock-chips .ad-badge {
+  flex: none;
+}
+
+.dock-chips .chip-fit {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Squeezed to stay on one row (fitDockChips): shorter labels and less padding. */
+.dock-chips.tight {
+  gap: 3px;
+}
+
+.dock-chips.tight .ticker {
+  padding: 5px 6px;
+  font-size: 11.5px;
+  gap: 3px;
 }
 
 .dock-head {

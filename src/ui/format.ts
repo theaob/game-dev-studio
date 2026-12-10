@@ -22,3 +22,9 @@ export function num(v: number): string {
 export function scoreClass(score: number): string {
   return score >= 7.5 ? 's-high' : score >= 5 ? 's-mid' : 's-low';
 }
+
+/** Money with no decimals under a million ("$487K"), for a chip squeezed onto one row. */
+export function roundMoney(v: number): string {
+  const a = Math.abs(v);
+  return a >= 1e4 && a < 1e6 ? `${v < 0 ? '-' : ''}$${Math.round(a / 1e3)}K` : money(v);
+}
