@@ -3843,12 +3843,14 @@ canvas.office {
 
 /* ---------- Console launch keynote ---------- */
 
-#sheet-root[data-kind='keynote'] .overlay {
+#sheet-root[data-kind='keynote'] .overlay,
+#sheet-root[data-kind='goty'] .overlay {
   background: rgba(8, 7, 14, 0.82);
   animation: fade 0.6s;
 }
 
-#sheet-root[data-kind='keynote'] .sheet {
+#sheet-root[data-kind='keynote'] .sheet,
+#sheet-root[data-kind='goty'] .sheet {
   position: relative;
   border: 0;
   background: radial-gradient(120% 70% at 50% 0%, #2a2350 0%, #120f1f 55%, #07060c 100%);
@@ -3857,7 +3859,8 @@ canvas.office {
   animation: kn-open 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 
-#sheet-root[data-kind='keynote'] .sheet-body {
+#sheet-root[data-kind='keynote'] .sheet-body,
+#sheet-root[data-kind='goty'] .sheet-body {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -3935,7 +3938,8 @@ canvas.office {
   opacity: 1;
 }
 
-#sheet-root[data-kind='keynote'] .kn-name {
+#sheet-root[data-kind='keynote'] .kn-name,
+#sheet-root[data-kind='goty'] .kn-name {
   margin: 0;
   font-size: 38px;
   line-height: 1.05;
@@ -4040,6 +4044,25 @@ canvas.office {
 /* The studio's own hardware gets a warmer stage. */
 .keynote.own .kn-icon {
   background: radial-gradient(circle, rgba(255, 190, 90, 0.5) 0%, rgba(255, 190, 90, 0.08) 55%, transparent 70%);
+}
+
+/* Game of the Year takes the same stage, lit in gold. */
+#sheet-root[data-kind='goty'] .sheet {
+  background: radial-gradient(120% 70% at 50% 0%, #4a3410 0%, #1a130a 55%, #080604 100%);
+}
+
+.keynote.goty .kn-icon {
+  background: radial-gradient(circle, rgba(255, 205, 90, 0.55) 0%, rgba(255, 205, 90, 0.1) 55%, transparent 70%);
+}
+
+#sheet-root[data-kind='goty'] .kn-name {
+  background: linear-gradient(180deg, #ffffff 30%, #ffd25c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.keynote.goty .kn-fit > span:first-child {
+  font-size: 20px;
 }
 
 @keyframes kn-open {
