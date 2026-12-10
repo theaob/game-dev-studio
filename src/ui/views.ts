@@ -89,7 +89,12 @@ export function renderNav(tab: Tab, state: GameState, unreadNews: number): strin
 /** A reward chip on the studio screen (Android only): which reward, and what the chip says. */
 export interface RewardOffer {
   id: string;
+  /** The whole offer, e.g. "▶ Watch ad: +$40.0K cash" (also the chip's spoken label). */
   text: string;
+  /** What you get: after "▶ Watch ad:" on an ad chip, the whole label after 🎁 otherwise. */
+  what: string;
+  /** A shorter `what` for when the chip shares the row, e.g. "+$40.0K". */
+  short: string;
   /** Claiming plays a video ad (false for players who bought a pack): the chip is labelled and styled as an ad. */
   ad: boolean;
 }
@@ -111,50 +116,60 @@ export function dockLayoutKey(state: GameState, offer: RewardOffer | null = null
   return `${card}|${dockChips(state, offer).length}`;
 }
 
-/** Reminders above the activity card, side by side in one row: a reward offer, GameExpo and sales. */
+/**
+ * Reminders above the activity card: a reward offer, GameExpo, sales and goals. They sit side by side
+ * and wrap onto a second row rather than being cut off; when the row is shared, each one drops to a
+ * short label so a small phone still fits most of them on one line. The ad chip always keeps its AD
+ * badge and "Watch ad" (Play Families policy); only the reward after it can shorten or truncate.
+ */
 function dockChips(state: GameState, offer: RewardOffer | null): string[] {
   const selling = state.released.filter((g) => g.weeksOnMarket < SALES_WEEKS);
+  const expoWeeks = expoWeeksLeft(state);
+  const goals = goalsUnlocked(state) && !!state.goals?.active?.length;
+  const count = [offer, expoWeeks !== null, selling.length > 0, goals].filter(Boolean).length;
+  const shared = count > 1;
   const chips: string[] = [];
-  if (offer)
+  if (offer) {
+    const what = esc(shared ? offer.short : offer.what);
     chips.push(
       offer.ad
-        ? `<button class="ticker ad-chip" data-action="ad-reward" data-arg="${esc(offer.id)}" aria-label="Advertisement: ${esc(offer.text)}"><span class="ad-badge">AD</span> ${esc(offer.text)}</button>`
-        : `<button class="ticker expo" data-action="ad-reward" data-arg="${esc(offer.id)}">${esc(offer.text)}</button>`,
+        ? `<button class="ticker ad-chip" data-action="ad-reward" data-arg="${esc(offer.id)}" aria-label="Advertisement: ${esc(offer.text)}"><span class="ad-badge">AD</span><span class="chip-keep">▶ Watch ad:</span><span class="chip-fit">${what}</span></button>`
+        : `<button class="ticker expo" data-action="ad-reward" data-arg="${esc(offer.id)}" aria-label="${esc(offer.text)}"><span class="chip-fit">🎁 ${what}</span></button>`,
     );
-  const expo = expoChip(state);
-  if (expo) chips.push(expo);
+  }
+  if (expoWeeks !== null) chips.push(expoChip(state, expoWeeks, shared));
   if (selling.length) {
     const earned = money(selling.reduce((a, g) => a + g.revenue, 0));
     const full = `${selling.length} on sale · ${earned} earned`;
-    // Just the money when it shares the row with another chip, so both fit on a small phone.
-    chips.push(`<button class="ticker" data-action="tab" data-arg="games" title="${full}">📈 ${chips.length ? earned : full}</button>`);
+    chips.push(`<button class="ticker" data-action="tab" data-arg="games" title="${full}" aria-label="${full}"><span class="chip-fit">📈 ${shared ? earned : full}</span></button>`);
   }
-  const goals = goalsChip(state, chips.length);
-  if (goals) chips.push(goals);
+  if (goals) chips.push(goalsChip(state, count - 1));
   return chips;
 }
 
 /** Studio goals: how close the nearest one is, or just the icon when the row is full. */
 function goalsChip(state: GameState, others: number): string {
   const active = state.goals?.active ?? [];
-  if (!goalsUnlocked(state) || !active.length) return '';
   const near = Math.max(...active.filter((g) => !goalDone(state, g)).map((g) => {
     const p = goalProgress(state, g);
     return p.target ? p.value / p.target : 0;
   }), 0);
   const label = others >= 2 ? '🎯' : others === 1 || near < 0.05 ? '🎯 Goals' : `🎯 Goals · ${Math.floor(near * 100)}%`;
-  return `<button class="ticker goals-chip" data-action="goals" aria-label="Studio goals">${label}</button>`;
+  return `<button class="ticker goals-chip" data-action="goals" aria-label="Studio goals"><span class="chip-fit">${label}</span></button>`;
+}
+
+/** Weeks to GameExpo while booking is open, else null. */
+function expoWeeksLeft(state: GameState): number | null {
+  const weeks = weeksToExpo(state, WEEKS_PER_YEAR);
+  return weeks === null || weeks < 1 || weeks > EXPO_BOOKING_WEEKS ? null : weeks;
 }
 
 /** While GameExpo booking is open: a reminder that opens the Marketing sheet. */
-function expoChip(state: GameState): string {
-  const weeks = weeksToExpo(state, WEEKS_PER_YEAR);
-  if (weeks === null || weeks < 1 || weeks > EXPO_BOOKING_WEEKS) return '';
+function expoChip(state: GameState, weeks: number, shared: boolean): string {
   const booked = state.expo?.year === yearOf(state.week);
-  const when = `${weeks}w`;
-  return booked
-    ? `<button class="ticker" data-action="marketing">🎪 Expo in ${when} · Booked</button>`
-    : `<button class="ticker expo" data-action="marketing">🎪 Expo in ${when} · Book booth</button>`;
+  const full = `🎪 Expo in ${weeks}w · ${booked ? 'Booked' : 'Book booth'}`;
+  const label = shared ? `🎪 Expo ${weeks}w${booked ? ' ✓' : ' · Book'}` : full;
+  return `<button class="ticker${booked ? '' : ' expo'}" data-action="marketing" aria-label="${full}"><span class="chip-fit">${label}</span></button>`;
 }
 
 // ---------------------------------------------------------------------------
