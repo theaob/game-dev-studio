@@ -26,7 +26,7 @@ import { money, num, roundMoney } from './format';
 import { focusLean, newGameReachable, renderSheet, type Sheet } from './sheets';
 import { ChartTooltip } from './tooltip';
 import { gotyCelebration, releaseCelebration, throwParty } from './celebration';
-import { Monetization, REMOVE_ADS_PRODUCT, SUPPORTER_PRODUCT } from './monetization';
+import { Monetization, REMOVE_ADS_PRODUCT, SUPPORTER_PRODUCT, type BreakPlacement } from './monetization';
 import { PlayGames } from './play-games';
 import { claimBailout, claimPitch, claimPressTour, claimReward, investorCash, pitchBlocker, pressTourBlocker, researchGrant, rewardBlocker, type RewardId } from '../core/rewards';
 import { buyDecor, decorById, repaint, toggleDecor, type DecorId } from '../core/decor';
@@ -362,7 +362,7 @@ export class App {
     this.vibrate([30, 60, 30, 60, 60]);
     // Once the party is over, a natural break (unless the player is busy with a sheet by then).
     window.setTimeout(() => {
-      if (!this.sheet) this.adBreak();
+      if (!this.sheet) this.adBreak('goty');
     }, GOTY_PARTY_MS);
   }
 
@@ -467,11 +467,11 @@ export class App {
    */
   private rewardOffer(s: GameState): RewardOffer | null {
     const v = this.ads.view();
-    if (!v.rewardedReady || v.busy || s.over) return null;
+    if (v.busy || s.over) return null;
     // Families policy: anything that plays an ad must not look like game content. Chips that play one
     // carry an AD badge, say "Watch ad" and get their own style (see .ad-chip); supporters get a plain 🎁 chip.
     const ad = !v.adFree;
-    const ready = (id: RewardId) => !rewardBlocker(s, id);
+    const ready = (id: RewardId) => v.rewardedReady[id] && !rewardBlocker(s, id);
     // `what` follows "▶ Watch ad:" on an ad chip; `short` replaces it when the chip shares the row.
     // The Espresso chip skips "Watch ad" (Onur's call): the AD badge and ad styling still mark it.
     const offer = (id: RewardId, what: string, short: string, gift: string, how?: string): RewardOffer =>
@@ -490,17 +490,17 @@ export class App {
   private headhunterVideo(s: GameState): string {
     const v = this.ads.view();
     if (!v.native || rewardBlocker(s, 'headhunter')) return '';
-    const on = v.rewardedReady && !v.busy ? '' : 'disabled';
+    const on = v.rewardedReady.headhunter && !v.busy ? '' : 'disabled';
     return v.adFree
       ? `<button class="btn small ghost" data-action="ad-reward" data-arg="headhunter" ${on}>🎁 Free</button>`
       : `<button class="btn small ad-btn" data-action="ad-reward" data-arg="headhunter" aria-label="Watch an ad for a free search" ${on}><span class="ad-badge">AD</span> Watch ad</button>`;
   }
 
   /** Shows a full-screen ad at a natural break, maybe; after a few, offers Remove ads once. */
-  private adBreak() {
+  private adBreak(placement: BreakPlacement) {
     const s = this.state;
     if (!s) return;
-    void this.ads.maybeInterstitial(s.released.length, () => this.toast('📺 Ad break: a short ad is coming up.', 'info')).then((shown) => {
+    void this.ads.maybeInterstitial(placement, s.released.length, () => this.toast('📺 Ad break: a short ad is coming up.', 'info')).then((shown) => {
       if (shown && this.ads.takeNudge() && !this.sheet) this.open({ kind: 'supportOffer' });
     });
   }
@@ -828,9 +828,9 @@ export class App {
         return;
       case 'close': {
         // Natural breaks: after a game's reviews and after GameExpo. Maybe a full-screen ad (rare, never for ad-free players).
-        const atBreak = sheet?.kind === 'review' || sheet?.kind === 'expo';
+        const atBreak = sheet?.kind === 'review' ? 'reviews' : sheet?.kind === 'expo' ? 'expo' : null;
         this.close();
-        if (atBreak) this.adBreak();
+        if (atBreak) this.adBreak(atBreak);
         return;
       }
       case 'remove-ads':
@@ -1019,7 +1019,7 @@ export class App {
       case 'ad-reward': {
         const id = arg as RewardId;
         if (!report(rewardBlocker(s, id))) return;
-        void this.ads.earnReward().then((watched) => {
+        void this.ads.earnReward(id).then((watched) => {
           if (!watched) {
             this.toast('Watch the whole ad to get the reward.', 'info');
           } else if (report(claimReward(s, id))) {
@@ -1035,7 +1035,7 @@ export class App {
         if (sheet?.kind !== 'newGame') return;
         const draft = sheet.draft;
         if (!report(pitchBlocker(s, draft))) return;
-        void this.ads.earnReward().then((watched) => {
+        void this.ads.earnReward('pitch').then((watched) => {
           if (!watched) {
             this.toast('Watch the whole ad to pitch to the investors.', 'info');
           } else if (report(claimPitch(s, draft))) {
@@ -1050,7 +1050,7 @@ export class App {
       case 'press-tour': {
         const id = Number(arg);
         if (!report(pressTourBlocker(s, id))) return;
-        void this.ads.earnReward().then((watched) => {
+        void this.ads.earnReward('pressTour').then((watched) => {
           if (!watched) {
             this.toast('Watch the whole ad to send the game on tour.', 'info');
           } else if (report(claimPressTour(s, id))) {
@@ -1081,7 +1081,7 @@ export class App {
         }
         return;
       case 'bailout':
-        void this.ads.earnReward().then((watched) => {
+        void this.ads.earnReward('bailout').then((watched) => {
           if (!watched) {
             this.toast('Watch the whole ad to get the bailout.', 'info');
           } else if (report(claimBailout(s))) {

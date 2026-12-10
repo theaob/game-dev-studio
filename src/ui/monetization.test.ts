@@ -41,7 +41,7 @@ vi.mock('@capgo/native-purchases', () => ({
 
 (globalThis as unknown as { window: unknown }).window = globalThis;
 
-const { Monetization } = await import('./monetization');
+const { Monetization, rewardedUnit, interstitialUnit } = await import('./monetization');
 
 async function ready() {
   const m = new Monetization();
@@ -64,7 +64,7 @@ describe('rewarded videos', () => {
       resolve({ type: 'coins', amount: 1 });
       emit('dismissed');
     });
-    expect(await m.earnReward()).toBe(true);
+    expect(await m.earnReward('investor')).toBe(true);
     expect(m.view().busy).toBe(false);
   });
 
@@ -72,23 +72,23 @@ describe('rewarded videos', () => {
     const m = await ready();
     // Closed early: the plugin never settles the show call, it only fires Dismissed.
     onShow = () => setTimeout(() => emit('dismissed'));
-    expect(await m.earnReward()).toBe(false);
+    expect(await m.earnReward('investor')).toBe(false);
     expect(m.view().busy).toBe(false);
     await new Promise((r) => setTimeout(r, 0));
-    expect(m.view().rewardedReady).toBe(true);
+    expect(m.view().rewardedReady.investor).toBe(true);
     // And the next video still plays.
     onShow = (resolve) => setTimeout(() => {
       emit('reward');
       resolve({ type: 'coins', amount: 1 });
       emit('dismissed');
     });
-    expect(await m.earnReward()).toBe(true);
+    expect(await m.earnReward('investor')).toBe(true);
   });
 
   it('gives up cleanly when a video fails to show', async () => {
     const m = await ready();
     onShow = () => setTimeout(() => emit('failedToShow', { code: 1 }));
-    expect(await m.earnReward()).toBe(false);
+    expect(await m.earnReward('investor')).toBe(false);
     expect(m.view().busy).toBe(false);
   });
 
@@ -103,6 +103,50 @@ describe('rewarded videos', () => {
     const m = await ready();
     expect(AdMob.initialize).toHaveBeenCalled();
     expect(AdMob.prepareRewardVideoAd).toHaveBeenCalled();
-    expect(m.view().rewardedReady).toBe(true);
+    expect(m.view().rewardedReady.investor).toBe(true);
+  });
+});
+
+describe('ad units per placement', () => {
+  const config = {
+    appId: 'app',
+    rewardedId: 'shared-rewarded',
+    interstitialId: 'shared-interstitial',
+    placements: { rewarded: { investor: 'investor-unit', bailout: ' ' }, interstitial: { goty: 'goty-unit' } },
+  };
+
+  it('uses a placement\'s own unit, else the shared one', () => {
+    expect(rewardedUnit('investor', config, false)).toBe('investor-unit');
+    expect(rewardedUnit('espresso', config, false)).toBe('shared-rewarded');
+    expect(rewardedUnit('bailout', config, false)).toBe('shared-rewarded');
+    expect(interstitialUnit('goty', config, false)).toBe('goty-unit');
+    expect(interstitialUnit('reviews', config, false)).toBe('shared-interstitial');
+  });
+
+  it('works with the old admob.json that has no placements', () => {
+    const { placements: _, ...old } = config;
+    expect(rewardedUnit('pitch', old, false)).toBe('shared-rewarded');
+    expect(interstitialUnit('expo', old, false)).toBe('shared-interstitial');
+  });
+
+  it('plays Google\'s test ads in test builds, whatever the placement', () => {
+    expect(rewardedUnit('investor', config, true)).toBe(rewardedUnit('pitch', config, true));
+    expect(interstitialUnit('goty', config, true)).toBe(interstitialUnit('reviews', config, true));
+    expect(rewardedUnit('investor', { ...config, rewardedId: '' }, false)).toBe(rewardedUnit('pitch', config, true));
+  });
+
+  it('shows the video loaded for the placement\'s unit', async () => {
+    listeners.clear();
+    vi.clearAllMocks();
+    const m = await ready();
+    onShow = (resolve) => setTimeout(() => {
+      emit('reward');
+      resolve({ type: 'coins', amount: 1 });
+      emit('dismissed');
+    });
+    expect(await m.earnReward('pressTour')).toBe(true);
+    const unit = rewardedUnit('pressTour');
+    expect(AdMob.showRewardVideoAd).toHaveBeenCalledWith({ adId: unit });
+    expect(AdMob.prepareRewardVideoAd).toHaveBeenCalledWith(expect.objectContaining({ adId: unit }));
   });
 });

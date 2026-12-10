@@ -38,7 +38,7 @@ import { RIVAL_CLASH_MULT, RIVAL_CLASH_WEEKS, rivalClash, trendMult } from '../c
 import { onSale, paybackWeek, profit, returnMultiple, revenueRank, totalCost, verdict } from '../core/results';
 import { moneyChart, spendBar, weeklyChart } from './charts';
 import { PITCH_COOLDOWN, PRESS_TOUR_BOOST, REWARDS, bailoutCash, canBailout, pitchBlocker, pressTourBlocker, pressTourCopies, rewardAmount, rewardBlocker, rewardCooldown, type Reward } from '../core/rewards';
-import type { MonetizationView } from './monetization';
+import type { MonetizationView, RewardPlacement } from './monetization';
 import { coverArt } from './cover';
 import { RIVALS } from '../core/industry';
 import { VENTURES, VENTURE_OFFICE, licenseCost, phaseWeeks, platformFit, acquirableRivals, acquireBlocker, acquisitionFans, acquisitionPrice, hasVenture, ventureBlocker, venturePrice, type Venture } from '../core/ventures';
@@ -91,7 +91,7 @@ export type Sheet =
   | { kind: 'gameOver'; records?: CareerRecords; beaten?: RecordKey[] };
 
 /** The web build: no ads, no purchases. */
-const NO_ADS: MonetizationView = { native: false, rewardedReady: false, adFree: false, supporter: false, privacyOptions: false, busy: false };
+const NO_ADS: MonetizationView = { native: false, rewardedReady: { investor: false, espresso: false, research: false, headhunter: false, pitch: false, pressTour: false, bailout: false }, adFree: false, supporter: false, privacyOptions: false, busy: false };
 
 export const OUTLETS = ['Game Weekly', 'Pixel Press', 'PlayZone', 'Joystick Journal'];
 
@@ -498,7 +498,7 @@ function pitchOffer(state: GameState, d: GameSpec, ads: MonetizationView): strin
   const blocked = pitchBlocker(state, d);
   // Nothing to offer when the studio can pay (or investors already do); a cooldown is shown so the player knows why.
   if (blocked && rewardCooldown(state, 'pitch') === 0) return '';
-  const why = blocked ?? videoWaiting(ads);
+  const why = blocked ?? videoWaiting(ads, 'pitch');
   const fee = gameCost(state, d).total;
   return `
     <div class="${adOfferClass(ads)} wz-pitch">
@@ -1097,7 +1097,7 @@ export function adOfferClass(ads: MonetizationView): string {
 
 /** A reward for watching an optional video ad, with what it gives now or why not. */
 function rewardRow(state: GameState, r: Reward, ads: MonetizationView): string {
-  const blocked = rewardBlocker(state, r.id) ?? videoWaiting(ads);
+  const blocked = rewardBlocker(state, r.id) ?? videoWaiting(ads, r.id);
   return `
     <div class="${adOfferClass(ads)}">
       <span class="emoji">${r.icon}</span>
@@ -1116,8 +1116,8 @@ export function videoButton(action: string, arg: string, disabled: boolean, ads:
 }
 
 /** Why a reward button is greyed out while the ad itself isn't ready, or null. */
-export function videoWaiting(ads: MonetizationView): string | null {
-  return ads.busy ? 'Just a moment…' : !ads.rewardedReady ? 'Loading an ad…' : null;
+export function videoWaiting(ads: MonetizationView, placement: RewardPlacement): string | null {
+  return ads.busy ? 'Just a moment…' : !ads.rewardedReady[placement] ? 'Loading an ad…' : null;
 }
 
 /** After a release (and on the game's page while it sells): one free press tour for more sales. */
@@ -1125,7 +1125,7 @@ function pressTourOffer(state: GameState, gameId: number, ads: MonetizationView)
   if (!ads.native || pressTourBlocker(state, gameId)) return '';
   const copies = pressTourCopies(state, gameId);
   if (copies <= 0) return '';
-  const waiting = videoWaiting(ads);
+  const waiting = videoWaiting(ads, 'pressTour');
   return `
     <div class="options mt-s"><div class="${adOfferClass(ads)}">
       <span class="emoji">🎤</span>
@@ -1390,7 +1390,7 @@ function keynote(state: GameState, k: Keynote): string {
 /** The first bankruptcy in a save can be undone once with a video (Android app only). */
 function bailoutOffer(state: GameState, ads: MonetizationView): string {
   if (!ads.native || !canBailout(state)) return '';
-  const waiting = videoWaiting(ads);
+  const waiting = videoWaiting(ads, 'bailout');
   return `
     <div class="${adOfferClass(ads)}">
       <span class="emoji">🏦</span>
