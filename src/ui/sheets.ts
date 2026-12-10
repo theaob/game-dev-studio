@@ -1421,6 +1421,7 @@ function gotyAward(state: GameState, id: number): string {
       <div class="kn-in" ${step(5)}><div class="kn-fit"><span>${topicById(g.topic).icon}</span><span class="tag good">${esc(topicById(g.topic).name)}</span><span class="tag good">${esc(genreById(g.genre).name)}</span></div></div>
       <div class="kn-crowd kn-in" ${step(5)} aria-hidden="true"><span>👏</span><span>🍾</span><span>🥳</span><span>👏</span><span>🙌</span><span>🎊</span><span>👏</span></div>
       <div class="btn-row kn-in" ${step(6)}>
+        ${shareButton(g)}
         <button class="btn big" data-action="close">Back to work</button>
       </div>
     </div>`;

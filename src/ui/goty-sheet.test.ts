@@ -15,7 +15,7 @@ describe('Game of the Year page', () => {
     expect(html).toContain(g.name.replace(/&/g, '&amp;'));
     expect(html).toContain('Game of the Year<span>1990</span>');
     expect(html.trim().endsWith('</div>')).toBe(true);
-    expect(html).toMatch(/<div class="btn-row kn-in"[^>]*>\s*<button class="btn big" data-action="close">Back to work<\/button>/);
+    expect(html).toMatch(new RegExp(`data-action="share-game" data-arg="${g.id}"[\\s\\S]*data-action="close">Back to work</button>`));
   });
 
   it('shows nothing for a game that did not win', () => {
