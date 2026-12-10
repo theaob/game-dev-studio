@@ -28,7 +28,7 @@ import { ChartTooltip } from './tooltip';
 import { gotyCelebration, releaseCelebration, throwParty } from './celebration';
 import { Monetization, REMOVE_ADS_PRODUCT, SUPPORTER_PRODUCT } from './monetization';
 import { PlayGames } from './play-games';
-import { claimBailout, claimPressTour, claimReward, investorCash, pressTourBlocker, researchGrant, rewardBlocker, type RewardId } from '../core/rewards';
+import { claimBailout, claimPitch, claimPressTour, claimReward, investorCash, pitchBlocker, pressTourBlocker, researchGrant, rewardBlocker, type RewardId } from '../core/rewards';
 import { buyDecor, decorById, repaint, toggleDecor, type DecorId } from '../core/decor';
 import { DEFAULT_COLLECTION_SORT, SPEEDS, collectionDefaultDesc, dockLayoutKey, renderDock, renderGames, type CollectionKey, type CollectionSort, renderNav, renderNews, renderResearch, renderStaff, renderTopbar, type RewardOffer, type Tab } from './views';
 
@@ -149,7 +149,7 @@ export class App {
 
     this.ads.onChange = () => {
       this.render();
-      if (this.sheet?.kind === 'store' || this.sheet?.kind === 'menu' || this.sheet?.kind === 'gameOver') this.renderSheet();
+      if (this.sheet?.kind === 'store' || this.sheet?.kind === 'menu' || this.sheet?.kind === 'gameOver' || (this.sheet?.kind === 'newGame' && this.sheet.step === 4)) this.renderSheet();
     };
     void this.ads.init();
 
@@ -1018,6 +1018,22 @@ export class App {
           }
           if (this.sheet?.kind === 'store') this.renderSheet();
           this.render();
+        });
+        return;
+      }
+      case 'pitch': {
+        if (sheet?.kind !== 'newGame') return;
+        const draft = sheet.draft;
+        if (!report(pitchBlocker(s, draft))) return;
+        void this.ads.earnReward().then((watched) => {
+          if (!watched) {
+            this.toast('Watch the whole ad to pitch to the investors.', 'info');
+          } else if (report(claimPitch(s, draft))) {
+            this.toast('💼 The investors loved it! They pay the upfront costs when development starts.', 'good');
+            this.office.cheer(['🎤', '💼', 'Funded!']);
+            this.vibrate(15);
+          }
+          if (this.sheet?.kind === 'newGame') this.renderSheet();
         });
         return;
       }

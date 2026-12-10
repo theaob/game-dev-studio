@@ -49,7 +49,7 @@ import {
   startHeadhunt,
 } from './sim';
 import { TOTAL_WEEKS, WEEKS_PER_YEAR, formatDate, yearOf } from './time';
-import { bailoutCash, canBailout, claimBailout, claimReward, investorCash, researchGrant, rewardBlocker } from './rewards';
+import { PITCH_COOLDOWN, bailoutCash, canBailout, claimBailout, claimPitch, claimReward, investorCash, pitchBlocker, researchGrant, rewardBlocker } from './rewards';
 import { cumulativeRevenue, paybackWeek, profit, returnMultiple, totalCost, verdict } from './results';
 import { RIVAL_CLASH_MULT, TREND_GENRE_BONUS, TREND_TOPIC_BONUS, trendMult } from './industry';
 import { BUZZ_MAX_HYPE, EXPO_BOOKING_WEEKS, EXPO_WEEK, HYPE_DECAY, hypeEffect, weeklyHype } from './marketing';
@@ -1060,6 +1060,57 @@ describe('ad rewards', () => {
     expect(boostWeeks(s, 'coffee')).toBe(4);
   });
 
+  it('lets investors pay the upfront costs of a game the studio cannot afford', () => {
+    const s = createGame('Ads', 115);
+    s.researched.push('size_medium');
+    const pitch: GameSpec = { ...spec, size: 'medium' };
+    const fee = gameCost(s, pitch).total;
+    s.cash = fee - 1000;
+    // The pitch is only for a game the studio can't pay for.
+    expect(pitchBlocker(s, { ...spec })).toBe('You can afford this one.');
+    expect(validateGame(s, pitch)).toMatch(/You need/);
+    expect(claimPitch(s, pitch)).toBeNull();
+    expect(pitch.backing).toBe(fee);
+    expect(validateGame(s, pitch)).toBeNull();
+    // Nothing is paid, and the cooldown doesn't start, until development does.
+    expect(s.cash).toBe(fee - 1000);
+    expect(s.adRewards?.pitch).toBeUndefined();
+    expect(startGame(s, pitch, [33, 33, 33])).toBeNull();
+    expect(s.cash).toBe(fee - 1000);
+    expect(s.adRewards?.pitch).toBe(s.week);
+    const p = s.activity as GameProject;
+    expect(p.cost).toBe(0);
+    expect(p.spend).toEqual({ budget: 0, marketing: 0, team: 0 });
+    expect('backing' in p).toBe(false);
+    // Half a year before the investors listen again.
+    s.activity = null;
+    s.cash = -5000;
+    const next: GameSpec = { ...spec };
+    expect(pitchBlocker(s, next)).toMatch(new RegExp(`in ${PITCH_COOLDOWN} weeks`));
+  });
+
+  it('covers a studio in the red: development starts without touching its cash', () => {
+    const s = createGame('Ads', 116);
+    s.cash = -20000;
+    const pitch: GameSpec = { ...spec };
+    expect(claimPitch(s, pitch)).toBeNull();
+    expect(startGame(s, pitch, [33, 33, 33])).toBeNull();
+    expect(s.cash).toBe(-20000);
+  });
+
+  it('only covers what was pledged if the game grows after the pitch', () => {
+    const s = createGame('Ads', 117);
+    s.researched.push('size_medium');
+    s.cash = 0;
+    const pitch: GameSpec = { ...spec };
+    expect(claimPitch(s, pitch)).toBeNull();
+    pitch.size = 'medium';
+    expect(validateGame(s, pitch)).toMatch(/You need/);
+    // A new pitch for the bigger game is fine before development starts.
+    expect(claimPitch(s, pitch)).toBeNull();
+    expect(validateGame(s, pitch)).toBeNull();
+  });
+
   it('scales the investor with the studio', () => {
     const s = createGame('Ads', 113);
     const small = investorCash(s);
@@ -1093,6 +1144,7 @@ describe('ad rewards', () => {
 
   it('offers no bailout while the studio is solvent', () => {
     const s = createGame('Ads', 115);
+    s.researched.push('size_medium');
     expect(canBailout(s)).toBe(false);
     expect(claimBailout(s)).toMatch(/not bankrupt/);
   });

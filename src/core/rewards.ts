@@ -3,10 +3,10 @@
  * cooldown in game weeks, so they help without replacing the real economy.
  */
 import { friendly, priceIndex } from './economy';
-import { SALES_WEEKS, boostWeeks, headhuntBlocker, monthlyCosts, notify, startHeadhunt, weeklyRp } from './sim';
-import type { GameState } from './types';
+import { SALES_WEEKS, backingFor, boostWeeks, gameCost, headhuntBlocker, monthlyCosts, notify, startHeadhunt, weeklyRp } from './sim';
+import type { GameSpec, GameState } from './types';
 
-export type RewardId = 'investor' | 'espresso' | 'research' | 'headhunter';
+export type RewardId = 'investor' | 'espresso' | 'research' | 'headhunter' | 'pitch';
 
 export interface Reward {
   id: RewardId;
@@ -15,15 +15,19 @@ export interface Reward {
   desc: string;
   /** Game weeks before it can be claimed again. */
   cooldown: number;
-  /** Offered somewhere else than the Store's list (the headhunter is in the Team tab). */
+  /** Offered somewhere else than the Store's list (the headhunter is in the Team tab, the pitch in the New game wizard). */
   notInStore?: boolean;
 }
+
+/** Game weeks between elevator pitches (counted from the start of the game they funded): half a year, so they can't pay for every game. */
+export const PITCH_COOLDOWN = 26;
 
 export const REWARDS: Reward[] = [
   { id: 'investor', icon: '💼', name: 'Investor visit', desc: 'An angel investor tops up your cash.', cooldown: 12 },
   { id: 'espresso', icon: '☕', name: 'Free Espresso Bar', desc: 'Four weeks of +20% design and tech points, on the house.', cooldown: 8 },
   { id: 'research', icon: '🔬', name: 'Research grant', desc: 'A university shares its findings with your team.', cooldown: 12 },
   { id: 'headhunter', icon: '🎸', name: 'Headhunter on the house', desc: 'The headhunter searches for a rockstar without charging a fee.', cooldown: 52, notInStore: true },
+  { id: 'pitch', icon: '🎤', name: 'Elevator pitch', desc: 'Investors pay the upfront costs of a game you can\'t afford.', cooldown: PITCH_COOLDOWN, notInStore: true },
 ];
 
 /** Espresso Bar weeks a reward gives (the same as buying it). */
@@ -50,6 +54,7 @@ export function rewardAmount(state: GameState, id: RewardId): string {
   if (id === 'investor') return `+$${investorCash(state).toLocaleString('en-US')}`;
   if (id === 'research') return `+${researchGrant(state)} RP`;
   if (id === 'headhunter') return 'Free search';
+  if (id === 'pitch') return 'Upfront costs';
   return `+${ESPRESSO_WEEKS} weeks`;
 }
 
@@ -67,6 +72,7 @@ export function rewardBlocker(state: GameState, id: RewardId): string | null {
   if (wait > 0) return `Available again in ${wait} week${wait === 1 ? '' : 's'}.`;
   if (id === 'espresso' && state.activity?.kind !== 'game') return 'Only while making a game.';
   if (id === 'headhunter') return headhuntBlocker(state, true);
+  if (id === 'pitch') return 'Pitch from the New game screen.';
   return null;
 }
 
@@ -114,6 +120,35 @@ export function claimBailout(state: GameState): string | null {
   state.over = null;
   state.bailoutUsed = true;
   notify(state, `A bailout saved the studio: +$${cash.toLocaleString('en-US')}. There won't be another one!`, 'good');
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Elevator pitch: investors pay a game's upfront costs
+// ---------------------------------------------------------------------------
+
+/**
+ * Why investors won't hear a pitch for this game right now, or null if they will. Only for a game
+ * the studio can't afford, and once per PITCH_COOLDOWN weeks (counted when a funded game starts).
+ */
+export function pitchBlocker(state: GameState, spec: GameSpec): string | null {
+  if (state.over) return 'The game is over.';
+  if (state.activity) return 'Your team is busy.';
+  const due = gameCost(state, spec).total - backingFor(state, spec);
+  if (due <= Math.max(0, state.cash)) return 'You can afford this one.';
+  const wait = rewardCooldown(state, 'pitch');
+  if (wait > 0) return `Investors will hear another pitch in ${wait} week${wait === 1 ? '' : 's'}.`;
+  return null;
+}
+
+/**
+ * The investors back the game (call once the ad has been watched): they pledge its whole upfront
+ * cost, paid when development starts. The cooldown starts then too, so backing out costs nothing.
+ */
+export function claimPitch(state: GameState, spec: GameSpec): string | null {
+  const blocked = pitchBlocker(state, spec);
+  if (blocked) return blocked;
+  spec.backing = gameCost(state, spec).total;
   return null;
 }
 

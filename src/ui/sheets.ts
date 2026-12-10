@@ -20,6 +20,7 @@ import {
   availableSizes,
   bonusYears,
   boostWeeks,
+  backingFor,
   gameCost,
   tooBuggy,
   hasUpgrade,
@@ -36,7 +37,7 @@ import { WEEKS_PER_MONTH, WEEKS_PER_YEAR, formatShortDate, marketWeek, yearFract
 import { RIVAL_CLASH_MULT, RIVAL_CLASH_WEEKS, rivalClash, trendMult } from '../core/industry';
 import { onSale, paybackWeek, profit, returnMultiple, revenueRank, totalCost, verdict } from '../core/results';
 import { moneyChart, spendBar, weeklyChart } from './charts';
-import { PRESS_TOUR_BOOST, REWARDS, bailoutCash, canBailout, pressTourBlocker, pressTourCopies, rewardAmount, rewardBlocker, type Reward } from '../core/rewards';
+import { PITCH_COOLDOWN, PRESS_TOUR_BOOST, REWARDS, bailoutCash, canBailout, pitchBlocker, pressTourBlocker, pressTourCopies, rewardAmount, rewardBlocker, rewardCooldown, type Reward } from '../core/rewards';
 import type { MonetizationView } from './monetization';
 import { coverArt } from './cover';
 import { RIVALS } from '../core/industry';
@@ -139,7 +140,7 @@ function sheetCoach(state: GameState, sheet: Sheet): string {
 function stateSheet(state: GameState, sheet: Sheet, ads: MonetizationView, unlocked: Record<string, Unlock>): string {
   switch (sheet.kind) {
     case 'newGame':
-      return newGameStep(state, sheet);
+      return newGameStep(state, sheet, ads);
     case 'focus':
       return focusSheet(state, sheet);
     case 'devComplete':
@@ -231,7 +232,7 @@ function help(): string {
       <p><b>Awards.</b> A game that reviews 9.0 or better is a 🏅 Critics' Choice, and 9.5 or better a 👑 Masterpiece. A perfect 10 is an 💎 Instant Classic. Its sequel starts development with hype already built: the better the original and the longer fans have waited, the more. Those fans never get bored: the hype doesn't fade, and they don't tire of a long series. Each new year, the best-reviewed game of the last one, yours or a rival's, is named 🏆 Game of the Year: winning brings fans, more sales if it's still selling, and extra hype for its sequel.</p>
       <p><b>Studio goals.</b> After your first release, tap 🎯 Goals above the studio for three goals at a time, like a hit in a new genre, a new platform or more fans. Each one pays cash, research points or fans, and a new one takes its place. Goals have a deadline, and you can swap one you don't fancy every six months.</p>
       <p><b>Track your results.</b> Tap any game to see what it cost, what it made each week, when it paid for itself and whether it was a hit or a flop. The Games tab charts the profit of every release.</p>
-      <p><b>Rewards for watching an ad.</b> In the Android app, the Store has rewards for watching an optional video ad: an investor's cash, a free Espresso Bar or a research grant. These are always marked with a blue <b>AD</b> badge and a "Watch ad" button. Each one can be claimed again after a few weeks.</p>
+      <p><b>Rewards for watching an ad.</b> In the Android app, the Store has rewards for watching an optional video ad: an investor's cash, a free Espresso Bar or a research grant. When you can't afford a new game, you can also pitch it to investors from the Budget step, and they pay its upfront costs (once every 26 weeks). These are always marked with a blue <b>AD</b> badge and a "Watch ad" button. Each one can be claimed again after a few weeks.</p>
       <p><b>Raise the bar.</b> Players expect each game to beat your last one, and the industry keeps moving. Grow your team, train them and research better tech.</p>
       <p><b>Stay solvent.</b> Rent and salaries are paid monthly. Three months in the red and you're bankrupt. Contract work pays the bills.</p>
       <p><b>Build your own engines.</b> Research unlocks engine features like Smooth Scrolling, 3D Graphics and Physics. Tap ⚙️ Engines when the studio is free to build them into an engine: it takes the team a few weeks and some money, like a game with nothing to sell. Then pick the engine when you start a game, and its features add tech points to everything the team makes.</p>
@@ -451,11 +452,14 @@ function wizardTabs(d: GameSpec, step: number): string {
   }).join('')}</nav>`;
 }
 
-export function newGameStep(state: GameState, sheet: { step: number; draft: GameSpec; error?: string; allSequels?: boolean }): string {
+export function newGameStep(state: GameState, sheet: { step: number; draft: GameSpec; error?: string; allSequels?: boolean }, ads: MonetizationView = NO_ADS): string {
   const { draft: d, error, step } = sheet;
   const cost = gameCost(state, d);
+  // What the studio pays itself, after any investors who backed the game.
+  const backed = backingFor(state, d);
+  const due = cost.total - backed;
   const body = step === 1 ? newGameGenre(state, d, sheet.allSequels) : step === 2 ? newGameTopic(state, d) : step === 3 ? newGamePlatform(state, d) : newGameScope(state, d);
-  const canNext = step === 1 ? !!d.genre : step === 2 ? !!d.topic : step === 3 ? true : cost.total <= state.cash;
+  const canNext = step === 1 ? !!d.genre : step === 2 ? !!d.topic : step === 3 ? true : due <= Math.max(0, state.cash);
   const next = step < 4 ? `Next: ${WIZARD[step].label} →` : 'Next: Focus →';
   return `
     <div class="wz">
@@ -467,12 +471,44 @@ export function newGameStep(state: GameState, sheet: { step: number; draft: Game
       <div class="wz-body">${body}</div>
       <div class="wz-foot">
         ${error ? `<div class="error">${esc(error)}</div>` : ''}
-        ${step === 4 ? `<div class="wz-cost"><span>Upfront <b>${money(cost.total)}</b></span><span class="${cost.total > state.cash ? 'bad' : ''}">Cash after <b>${money(state.cash - cost.total)}</b></span></div>` : ''}
+        ${step === 4 ? pitchOffer(state, d, ads) : ''}
+        ${
+          step === 4
+            ? `<div class="wz-cost">${
+                backed
+                  ? `<span class="good">💼 Investors pay <b>${money(backed)}</b>${due > 0 ? `, you <b>${money(due)}</b>` : ''}</span>`
+                  : `<span>Upfront <b>${money(cost.total)}</b></span>`
+              }<span class="${due > state.cash ? 'bad' : ''}">Cash after <b>${money(state.cash - due)}</b></span></div>`
+            : ''
+        }
         <div class="btn-row">
           ${step === 1 ? '<button class="btn ghost" data-action="close">Cancel</button>' : '<button class="btn ghost" data-action="ng-back">← Back</button>'}
           <button class="btn" data-action="${step < 4 ? 'ng-next' : 'ng-focus'}" ${canNext ? '' : 'disabled'}>${next}</button>
         </div>
       </div>
+    </div>`;
+}
+
+/**
+ * The elevator pitch, on the Budget step when the studio can't pay for the game (Android only):
+ * watch an ad and investors pay all its upfront costs. Styled as an ad, like every reward video.
+ */
+function pitchOffer(state: GameState, d: GameSpec, ads: MonetizationView): string {
+  if (!ads.native) return '';
+  const blocked = pitchBlocker(state, d);
+  // Nothing to offer when the studio can pay (or investors already do); a cooldown is shown so the player knows why.
+  if (blocked && rewardCooldown(state, 'pitch') === 0) return '';
+  const why = blocked ?? videoWaiting(ads);
+  const fee = gameCost(state, d).total;
+  return `
+    <div class="${adOfferClass(ads)} wz-pitch">
+      <span class="emoji">🎤</span>
+      <span class="grow">${ads.adFree ? '' : `${AD_BADGE} `}<b>Elevator pitch</b> <span class="tag good">${money(fee)} paid</span><br/>${
+        blocked
+          ? `<span class="sub warn">${esc(blocked)}</span>`
+          : `<span class="sub">${ads.adFree ? 'Free for supporters:' : 'Watch an ad:'} investors pay this game's upfront costs. Every ${PITCH_COOLDOWN} weeks.</span>${why ? `<br/><span class="sub warn">${esc(why)}</span>` : ''}`
+      }</span>
+      ${videoButton('pitch', '', !!why, ads)}
     </div>`;
 }
 
@@ -591,6 +627,7 @@ function newGameScope(state: GameState, d: GameSpec): string {
       ${cost.license ? `<div class="line"><span>Dev kit license</span><span>${money(cost.license)}</span></div>` : ''}
       ${cost.size ? `<div class="line"><span>Production budget</span><span>${money(cost.size)}</span></div>` : ''}
       ${cost.marketing ? `<div class="line"><span>Marketing</span><span>${money(cost.marketing)}</span></div>` : ''}
+      ${backingFor(state, d) ? `<div class="line good"><span>💼 Paid by investors</span><span>−${money(backingFor(state, d))}</span></div>` : ''}
     </div>`;
 }
 
