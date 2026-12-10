@@ -1008,7 +1008,10 @@ export class App {
         this.render();
         return;
       case 'expo-results':
-        this.open({ kind: 'expo' });
+        // Tapped inside the marketing page: open() would only queue the results behind it, so nothing seemed to happen.
+        // Show them now and come back to marketing when they close (which also skips the post-Expo ad break).
+        if (sheet) this.queue.unshift(sheet);
+        this.replace({ kind: 'expo' });
         return;
       case 'promo':
       case 'booth':
