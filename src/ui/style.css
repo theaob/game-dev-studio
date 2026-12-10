@@ -3702,6 +3702,17 @@ canvas.office {
   text-overflow: ellipsis;
 }
 
+/* Squeezed to stay on one row (fitDockChips): shorter labels and less padding. */
+.dock-chips.tight {
+  gap: 3px;
+}
+
+.dock-chips.tight .ticker {
+  padding: 5px 6px;
+  font-size: 11.5px;
+  gap: 3px;
+}
+
 .dock-head {
   display: flex;
   align-items: center;
