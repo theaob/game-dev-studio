@@ -4495,3 +4495,198 @@ canvas.office {
   background: #fff;
   color: #1a56b8;
 }
+
+/* ---------- Share card ---------- */
+
+/* Off screen while it's drawn into a picture: it has to be laid out, so not display:none. */
+.share-stage {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  pointer-events: none;
+}
+
+.share-btn {
+  flex: 0 0 auto !important;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* A 4:5 poster in the keynote's stage look, saved at 2x (1080x1350). */
+.share-card {
+  position: relative;
+  overflow: hidden;
+  width: 540px;
+  height: 675px;
+  box-sizing: border-box;
+  padding: 30px 32px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: #f6f1ff;
+  background: radial-gradient(120% 70% at 50% 0%, #2a2350 0%, #120f1f 55%, #07060c 100%);
+  --sc-gold: #ffd98a;
+}
+
+.share-card.sc-goty,
+.share-card.sc-masterpiece {
+  background: radial-gradient(120% 70% at 50% 0%, #4a3412 0%, #1c1409 55%, #0a0705 100%);
+}
+
+.share-card.sc-classic {
+  background: radial-gradient(120% 70% at 50% 0%, #3d1f4a 0%, #160e22 55%, #08060c 100%);
+}
+
+.sc-glow {
+  position: absolute;
+  inset: -30% -20% 0;
+  -webkit-mask-image: linear-gradient(#000 50%, transparent 85%);
+  mask-image: linear-gradient(#000 50%, transparent 85%);
+  background:
+    conic-gradient(from 160deg at 25% 0%, transparent 0deg, rgba(160, 140, 255, 0.22) 10deg, transparent 22deg),
+    conic-gradient(from 178deg at 75% 0%, transparent 0deg, rgba(255, 200, 120, 0.2) 10deg, transparent 22deg);
+}
+
+.share-card > :not(.sc-glow) {
+  position: relative;
+}
+
+.sc-eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(246, 241, 255, 0.65);
+}
+
+.sc-eyebrow span {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--sc-gold);
+}
+
+.sc-cover {
+  margin: 22px 0 0;
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.55));
+}
+
+.share-card .cover-lg {
+  font-size: 21px;
+}
+
+.sc-award {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 26px;
+  padding: 8px 18px;
+  border-radius: 99px;
+  border: 2px solid var(--ink);
+  background: linear-gradient(180deg, #ffe07d, #f2b33d);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--ink);
+  z-index: 4;
+}
+
+.sc-hit .sc-award {
+  background: linear-gradient(180deg, #7fe3a8, #2e9a5b);
+}
+
+.sc-classic .sc-award {
+  background: linear-gradient(90deg, #ff9ab8, #ffe07d, #8ff0c6, #9cc9ff, #d3b8ff);
+}
+
+.sc-award-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.sc-name {
+  margin: 16px 0 0;
+  font-size: 36px;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: #fff;
+}
+
+.sc-kind {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: rgba(246, 241, 255, 0.6);
+}
+
+.sc-scores {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.sc-score {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sc-score b {
+  font-size: 30px;
+  color: var(--sc-gold);
+}
+
+.sc-score small {
+  font-size: 13px;
+  color: rgba(246, 241, 255, 0.6);
+}
+
+.sc-reviews {
+  display: flex;
+  gap: 6px;
+}
+
+.sc-reviews span {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.sc-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  text-align: left;
+}
+
+.sc-logo {
+  width: 40px;
+  height: 40px;
+}
+
+.sc-footer b {
+  display: block;
+  font-size: 17px;
+}
+
+.sc-footer small {
+  display: block;
+  font-size: 12px;
+  color: rgba(246, 241, 255, 0.6);
+}
