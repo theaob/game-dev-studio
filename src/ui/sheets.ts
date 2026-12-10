@@ -1,3 +1,4 @@
+import { themeLabel } from './theme';
 import { reviewQuote } from '../core/quotes';
 import { decisionById, decisionContext, decisionValid } from '../core/events';
 import {
@@ -879,6 +880,7 @@ function menu(state: GameState | null, saved: boolean | undefined, ads: Monetiza
     <div class="options mt">
       <button class="option" data-action="help"><span class="emoji">📖</span><span class="grow"><b>How to play</b></span></button>
       <button class="option" data-action="achievements"><span class="emoji">🏆</span><span class="grow"><b>Achievements</b><br/><span class="sub">${unlockedCount(unlocked)} of ${ACHIEVEMENTS.length} unlocked</span></span></button>
+      <button class="option" data-action="cycle-theme"><span class="emoji">🌗</span><span class="grow"><b>Theme: ${themeLabel()}</b><br/><span class="sub">Tap to switch between Auto, Light and Dark. Auto follows your phone.</span></span></button>
       <button class="option" data-action="save"><span class="emoji">💾</span><span class="grow"><b>Save game</b>${saved ? ' <span class="tag good">Saved!</span>' : '<br/><span class="sub">The game also saves automatically every month.</span>'}</span></button>
       ${shop}
       ${

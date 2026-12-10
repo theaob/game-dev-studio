@@ -1,3 +1,4 @@
+import { cycleThemeMode } from './theme';
 import { bestEngine, startEngine, suggestEngineName, unlockedFeatures } from '../core/engines';
 import { rollCover } from './cover';
 import { resolveDecision } from '../core/events';
@@ -830,6 +831,11 @@ export class App {
         return;
       case 'menu':
         this.open({ kind: 'menu' });
+        return;
+      case 'cycle-theme':
+        cycleThemeMode();
+        this.render();
+        this.renderSheet();
         return;
       case 'help':
         this.replace({ kind: 'help' });

@@ -1,0 +1,409 @@
+/*
+ * Pixel arcade look, in a dark and a light mode (theme.ts sets data-theme on <html>).
+ * Square, notch-cornered "pixel" frames, a pixel font for headings and buttons, coin-op buttons.
+ * Rules are scoped to :root[data-theme] so they win over the base styles in style.css.
+ *
+ * Families policy: the ad (blue, dashed, AD badge) and in-app purchase (purple) styles are
+ * re-applied at the end with !important, and neither mode uses blue or purple for its own controls.
+ */
+
+:root[data-theme] {
+  --display: 'Silkscreen', ui-monospace, monospace;
+  --pop: 0 4px 0 var(--ink);
+  --px: 3px;
+  /* A notched "pixel" frame: square box with the corners bitten out. */
+  --pixel-frame: 0 calc(-1 * var(--px)) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink), calc(-1 * var(--px)) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink);
+}
+
+/* Night cabinet */
+:root[data-theme='dark'] {
+  --bg: #1b2433;
+  --bg2: #232f42;
+  --card: #2c3a52;
+  --card2: #24314a;
+  --line: #3f5170;
+  --ink: #0c1018;
+  --text: #f4ecd6;
+  --muted: #9fb0c8;
+  --accent: #ff5b3a;
+  --accent-dark: #c23a1f;
+  --accent2: #ffcc33;
+  --accent2-dark: #c79400;
+  --good: #49e08a;
+  --bad: #ff5b5b;
+  --stage: #1b2433;
+  --well: #10161f;
+  --pick: #3c4f22;
+  --scan: rgba(255, 255, 255, 0.03);
+  color-scheme: dark;
+}
+
+/* Daylight cabinet: warm paper, the same pixel frames in dark ink */
+:root[data-theme='light'] {
+  --bg: #efe4cf;
+  --bg2: #e2d3b6;
+  --card: #fff8ea;
+  --card2: #f5e9d0;
+  --line: #c9b896;
+  --ink: #2b2622;
+  --text: #2b2622;
+  --muted: #74675a;
+  --accent: #e2482a;
+  --accent-dark: #a8331a;
+  --accent2: #ffc933;
+  --accent2-dark: #c28f00;
+  --good: #1f8a4c;
+  --bad: #d1392b;
+  --stage: #e6d8bd;
+  --well: #e8dcc2;
+  --pick: #d9efc9;
+  --scan: rgba(0, 0, 0, 0.025);
+  color-scheme: light;
+}
+
+
+:root[data-theme] body {
+  background: var(--bg);
+}
+
+:root[data-theme] .stage {
+  background:
+    linear-gradient(var(--scan) 1px, transparent 1px) 0 0 / 100% 4px,
+    var(--bg);
+}
+
+:root[data-theme] :is(.hud-pill, .hud-btn, .res, .ticker, .panel-chip, .card, .dock-card, .summary, .slider, .review, .reception, .sequel-card, .stat, .icon-btn, .option, .pick-tile, .list-item, .store-item, .wz-close, .text-input, .chip, nav.tabs) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--pixel-frame), inset 0 -4px 0 rgba(0, 0, 0, 0.25), inset 0 3px 0 rgba(255, 255, 255, 0.06);
+  background: var(--card);
+  color: var(--text);
+}
+
+:root[data-theme] :is(.option, .pick-tile, .list-item, .store-item) {
+  margin: var(--px);
+}
+
+:root[data-theme] .studio-logo {
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:root[data-theme] :is(.studio-name, .dock-title, .sheet h3, .card-title, .counter b, h2, .sheet h4, nav.tabs button, .wz-tab, .phase-chip, .pt-name) {
+  font-family: var(--display);
+  letter-spacing: 0.02em;
+}
+
+:root[data-theme] :is(.sheet h3, .dock-title) {
+  text-transform: uppercase;
+  color: var(--accent2);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+:root[data-theme] :is(h2, .sheet h4) {
+  color: var(--good);
+}
+
+:root[data-theme] .btn {
+  border: 0;
+  border-radius: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--accent);
+  color: #fff;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pixel-frame), inset 0 -5px 0 var(--accent-dark), inset 0 4px 0 rgba(255, 255, 255, 0.35);
+  margin: var(--px);
+  transition: none;
+}
+
+:root[data-theme] .btn.big {
+  background: var(--accent2);
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow: var(--pixel-frame), inset 0 -6px 0 var(--accent2-dark), inset 0 4px 0 rgba(255, 255, 255, 0.5);
+}
+
+:root[data-theme] :is(.btn.ghost, .btn.tile) {
+  background: var(--card);
+  color: var(--text);
+  text-shadow: none;
+  box-shadow: var(--pixel-frame), inset 0 -5px 0 rgba(0, 0, 0, 0.35), inset 0 3px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme] .btn.tile small {
+  font-family: var(--display);
+  font-size: 9px;
+  color: var(--muted);
+}
+
+:root[data-theme] .btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: var(--pixel-frame), inset 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme] .btn.pulse {
+  animation: pixel-blink 1s steps(2) infinite;
+}
+
+@keyframes pixel-blink {
+  50% {
+    filter: brightness(1.15);
+  }
+}
+
+:root[data-theme] .badge {
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--ink);
+  font-family: var(--display);
+}
+
+:root[data-theme] :is(.option.on, .pick-tile.on) {
+  background: var(--pick);
+  box-shadow: var(--pixel-frame), inset 0 0 0 3px var(--good);
+}
+
+:root[data-theme] .pick-tile.on .pt-name {
+  color: var(--good);
+}
+
+:root[data-theme] .phase-chip {
+  border-radius: 0;
+  border: 0;
+  background: var(--accent2);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:root[data-theme] .bar,
+:root[data-theme] .steps i {
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--ink);
+  background: var(--well);
+}
+
+:root[data-theme] .bar > * {
+  border-radius: 0;
+  background-image: repeating-linear-gradient(90deg, transparent 0 6px, rgba(0, 0, 0, 0.35) 6px 8px);
+}
+
+:root[data-theme] .dock .counter {
+  border-radius: 0;
+  border: 0;
+  background: var(--well);
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+:root[data-theme] .counter b {
+  font-size: 18px;
+}
+
+:root[data-theme] nav.tabs button {
+  border-radius: 0;
+  font-size: 8.5px;
+  font-weight: 400;
+}
+
+:root[data-theme] nav.tabs button.on {
+  background: var(--accent2);
+  color: var(--ink);
+  box-shadow: inset 0 -4px 0 var(--accent2-dark);
+}
+
+:root[data-theme] .sheet {
+  background:
+    linear-gradient(var(--scan) 1px, transparent 1px) 0 0 / 100% 4px,
+    var(--bg);
+}
+
+:root[data-theme] :is(.wz-num) {
+  border-radius: 0;
+  font-family: var(--display);
+}
+
+:root[data-theme] input[type='range']::-webkit-slider-runnable-track {
+  border-radius: 0;
+  height: 10px;
+  background: var(--well);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:root[data-theme] input[type='range']::-webkit-slider-thumb {
+  border-radius: 0;
+  width: 22px;
+  height: 26px;
+  margin-top: -8px;
+  border: 0;
+  background: var(--accent2);
+  box-shadow: 0 0 0 3px var(--ink), inset 0 -4px 0 var(--accent2-dark);
+}
+
+:root[data-theme] .tag {
+  border-radius: 0;
+}
+
+:root[data-theme] .bubble,
+:root[data-theme] .toast {
+  border-radius: 0;
+  font-family: var(--display);
+  font-size: 12px;
+}
+
+:root[data-theme] :is(.option.ad-offer, .option.iap-offer, .ticker.ad-chip) {
+  --text: #1c2233;
+  --muted: #4a5568;
+  --ink: #1c2233;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+:root[data-theme] .option.ad-offer {
+  background: #e6f0ff !important;
+  border: 2px dashed #1a56b8 !important;
+  box-shadow: none !important;
+  color: #10233f !important;
+  transform: none !important;
+}
+
+:root[data-theme] .option.iap-offer {
+  background: #f1e9ff !important;
+  border: 2px dashed #6b3fb5 !important;
+  box-shadow: none !important;
+  color: #24123f !important;
+  transform: none !important;
+}
+
+:root[data-theme] :is(.option.ad-offer, .option.iap-offer)::before {
+  display: none !important;
+}
+
+:root[data-theme] :is(.option.ad-offer, .option.iap-offer) :is(.muted, .sub, small) {
+  color: #4a5568 !important;
+}
+
+:root[data-theme] .btn.ad-btn {
+  background: #1a56b8 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+  box-shadow: 0 2px 0 #0f3a80 !important;
+}
+
+:root[data-theme] .btn.ad-btn::before,
+:root[data-theme] .btn.ad-btn::after {
+  content: none !important;
+  display: none !important;
+}
+
+:root[data-theme] .ticker.ad-chip {
+  background: #e6f0ff !important;
+  border: 2px dashed #1a56b8 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  color: #12408c !important;
+}
+
+:root[data-theme] :is(.ad-badge, .iap-badge) {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+:root[data-theme] .toast,
+:root[data-skin='terminal'] .toast {
+  background: var(--card);
+  color: var(--text);
+}
+
+:root[data-theme] .toast {
+  border: 0;
+  box-shadow: var(--pixel-frame);
+}
+
+:root[data-theme] .pick-tile .pt-name {
+  font-size: 8px;
+}
+
+:root[data-theme] .boost-btn {
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--ink);
+  box-shadow: var(--pixel-frame), inset 0 -5px 0 var(--accent2-dark) !important;
+}
+
+:root[data-theme] .boost-btn small {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 9px;
+}
+
+:root[data-theme] .wz-tab.here,
+:root[data-skin='terminal'] .wz-tab.here {
+  color: var(--accent2);
+}
+
+:root[data-theme] .wz-tab.here .wz-num {
+  background: var(--accent2);
+  border: 0;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:root[data-theme] .wz-cost b,
+:root[data-skin='terminal'] .wz-cost b {
+  color: var(--text);
+}
+
+:root[data-theme] .hud-btn.paused {
+  background: var(--accent);
+  color: #fff;
+}
+
+
+/* ---------- readability fixes ---------- */
+
+/* Light mode: yellow headings wash out on paper, so headings and the current wizard step go red. */
+:root[data-theme='light'] :is(.sheet h3, .dock-title) {
+  color: var(--accent);
+  text-shadow: 2px 2px 0 rgba(43, 38, 34, 0.25);
+}
+
+:root[data-theme='light'] .wz-tab.here {
+  color: var(--accent-dark);
+}
+
+/* Sentences stay in the body font; the pixel font is for short labels only. */
+:root[data-theme] .toast {
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* The pixel font is wide: tighten buttons so prices and labels fit. */
+:root[data-theme] .btn {
+  letter-spacing: 0;
+}
+
+:root[data-theme] .btn.small {
+  font-size: 11px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+:root[data-theme] .btn-row > .btn:not(.small) {
+  font-size: 13px;
+}
+
+/* Tab panels: square top edge instead of the rounded sheet lip. */
+:root[data-theme] .panel {
+  border-top: 0;
+  border-radius: 0;
+  box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--ink);
+}

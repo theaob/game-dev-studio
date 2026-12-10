@@ -137,6 +137,17 @@ interface Rig {
 
 const BACKDROP_DAY = new THREE.Color('#e6d8bd');
 const BACKDROP_NIGHT = new THREE.Color('#5a4e42');
+/** The tabletop takes the theme's --stage colour (light or dark mode). */
+const themeBackdrop = { theme: '', day: BACKDROP_DAY.clone() };
+function backdropDay(): THREE.Color {
+  const theme = document.documentElement.dataset.theme ?? '';
+  if (theme !== themeBackdrop.theme) {
+    themeBackdrop.theme = theme;
+    const css = getComputedStyle(document.documentElement).getPropertyValue('--stage').trim();
+    themeBackdrop.day.set(css || '#e6d8bd');
+  }
+  return themeBackdrop.day;
+}
 
 const PANTS = ['#2a2f45', '#3a3a44', '#4a3a2a', '#1f3a4a'];
 
@@ -1239,7 +1250,7 @@ export class Office3D implements OfficeView {
     this.lamps.forEach((l) => (l.intensity = lampOn * (this.level === 0 ? 7 : 5) * (1 + Math.sin(time * 11) * 0.02)));
     for (const d of this.desks) if (d.lampGlow) (d.lampGlow.material as THREE.SpriteMaterial).opacity = light.dark * 1.2;
     // The tabletop the diorama sits on dims smoothly with the evening.
-    this.backdrop.copy(BACKDROP_DAY).lerp(BACKDROP_NIGHT, light.dark * 2);
+    this.backdrop.copy(backdropDay()).lerp(BACKDROP_NIGHT, light.dark * 2);
     this.renderer.setClearColor(this.backdrop);
   }
 
