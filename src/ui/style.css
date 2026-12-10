@@ -2051,8 +2051,45 @@ nav.tabs .dot {
   color: var(--ink);
 }
 
+.wz-cost span {
+  white-space: nowrap;
+}
+
+.wz-cost {
+  gap: 8px;
+}
+
 .wz-cost .bad b {
   color: var(--bad);
+}
+
+.wz-cost .good b,
+.summary .line.good {
+  color: var(--good);
+}
+
+/* The elevator pitch sits right above the cost line, where the player sees they can't pay. */
+.wz-foot .wz-pitch {
+  flex-wrap: nowrap;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+}
+
+.wz-foot .wz-pitch .grow {
+  flex: 1 1 auto;
+}
+
+.wz-foot .wz-pitch .emoji {
+  display: none;
+}
+
+.wz-foot .wz-pitch .btn.small {
+  align-self: center;
+  min-width: 0;
+}
+
+.wz-foot .wz-pitch .sub {
+  font-size: 12px;
 }
 
 /* ---------- New game wizard progress ---------- */

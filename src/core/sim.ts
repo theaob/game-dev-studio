@@ -358,16 +358,29 @@ export function validateGame(state: GameState, spec: GameSpec): string | null {
     if (hasSequel(state, original.id)) return `${original.name} already has a sequel.`;
     if (original.topic !== spec.topic || original.genre !== spec.genre) return "A sequel keeps the original's topic and genre.";
   }
-  const cost = gameCost(state, spec).total;
-  if (cost > state.cash) return `You need $${cost.toLocaleString('en-US')} to start this project.`;
+  const cost = gameCost(state, spec).total - backingFor(state, spec);
+  if (cost > Math.max(0, state.cash)) return `You need $${cost.toLocaleString('en-US')} to start this project.`;
   return null;
+}
+
+/** How much of a game's upfront fee investors pay: what they pledged after an elevator pitch, never more than the fee. */
+export function backingFor(state: GameState, spec: GameSpec): number {
+  return Math.min(Math.max(0, spec.backing ?? 0), gameCost(state, spec).total);
 }
 
 export function startGame(state: GameState, spec: GameSpec, firstFocus: number[]): string | null {
   const err = validateGame(state, spec);
   if (err) return err;
   const cost = gameCost(state, spec);
-  state.cash -= cost.total;
+  // Investors who liked the elevator pitch pay their share of the fee: dev kit and production budget first, then marketing.
+  const backed = backingFor(state, spec);
+  const budget = cost.license + cost.size - Math.min(backed, cost.license + cost.size);
+  const marketing = cost.marketing - Math.max(0, backed - cost.license - cost.size);
+  state.cash -= cost.total - backed;
+  if (backed > 0) {
+    state.adRewards = { ...state.adRewards, pitch: state.week };
+    notify(state, `Investors paid $${backed.toLocaleString('en-US')} of ${spec.name.trim()}'s upfront costs.`, 'good');
+  }
   if (cost.license > 0) {
     state.licenses.push(spec.platform);
     notify(state, `Bought a ${platformById(spec.platform).name} dev kit license.`, 'info');
@@ -379,8 +392,9 @@ export function startGame(state: GameState, spec: GameSpec, firstFocus: number[]
     const waited = longAwaitedHype(original, state.week) > 0 ? ` They've waited ${Math.floor((state.week - original.releaseWeek) / WEEKS_PER_YEAR)} years.` : '';
     notify(state, `Fans of ${original.name} can't wait for the sequel: +${hype} hype.${waited}`, 'good');
   }
+  const { backing: _pledged, ...rest } = spec;
   const project: GameProject = {
-    ...spec,
+    ...rest,
     name: spec.name.trim(),
     kind: 'game',
     startedWeek: state.week,
@@ -395,8 +409,8 @@ export function startGame(state: GameState, spec: GameSpec, firstFocus: number[]
     bugs: 0,
     areaPoints: AREAS.map(() => 0),
     contrib: {},
-    cost: cost.total,
-    spend: { budget: cost.license + cost.size, marketing: cost.marketing, team: 0 },
+    cost: cost.total - backed,
+    spend: { budget, marketing, team: 0 },
     ...(hype > 0 ? { hype, fanHype: hype } : {}),
   };
   state.activity = project;

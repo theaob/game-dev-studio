@@ -36,6 +36,8 @@ export interface GameSpec {
   cover?: number;
   /** Id of the studio's custom engine it's made with (see engines.ts); absent = no engine, basic tools only. */
   engine?: number;
+  /** Upfront fee investors pledged after an elevator pitch (see rewards.ts); only while setting up a new game. */
+  backing?: number;
 }
 
 /** Fix bugs, add design or tech points, or rework the game to shift points towards the genre's ideal split. */
