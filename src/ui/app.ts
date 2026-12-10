@@ -39,8 +39,6 @@ type StatKey = 'cash' | 'fans' | 'rp';
 const WEEK_MS = 2500;
 
 /** Sheets that must be answered and can't be dismissed by tapping outside. */
-/** How long the Game of the Year party runs before the game may show an ad. */
-const GOTY_PARTY_MS = 6000;
 const BLOCKING: Sheet['kind'][] = ['welcome', 'focus', 'review', 'gameOver', 'decision'];
 
 /**
@@ -195,8 +193,9 @@ export class App {
     const s = this.state!;
     const goty = s.released.filter((g) => g.goty !== undefined).length;
     const events = tick(s);
-    for (const ev of events) this.handle(ev);
+    // New Year looks back before it looks ahead: last year's award goes ahead of this year's console reveals.
     this.celebrateGoty(goty);
+    for (const ev of events) this.handle(ev);
     // Past the last year it's all about high scores: each New Year raises the records this studio beat.
     if (s.endless && !s.over && s.week % WEEKS_PER_YEAR === 0) this.raiseRecords();
     if (s.week % 4 === 0) this.save();
@@ -248,8 +247,6 @@ export class App {
       case 'keynote':
         this.office.cheer(['📺', '🤯', 'Want!', '🎮']);
         this.open({ kind: 'keynote', keynote: ev.keynote });
-        this.confetti();
-        this.vibrate(30);
         break;
       case 'decision':
         this.open({ kind: 'decision' });
@@ -343,7 +340,6 @@ export class App {
     } else if (game.score >= 8) this.confetti();
   }
 
-  /** A studio game just won Game of the Year: throw it a party. */
   /** A studio playing past the last year raises the device's records it beats, and says so. */
   private raiseRecords() {
     const { records, beaten } = addCareer(loadRecords(), this.state!, false);
@@ -359,14 +355,20 @@ export class App {
     const winners = s.released.filter((g) => g.goty !== undefined);
     if (winners.length <= before) return;
     const g = winners.reduce((a, w) => (w.goty! > a.goty! ? w : a));
-    throwParty(gotyCelebration(g.goty!), g.name);
-    this.confetti();
     this.office.cheer(gotyCelebration(g.goty!).cheer);
-    this.vibrate([30, 60, 30, 60, 60]);
-    // Once the party is over, a natural break (unless the player is busy with a sheet by then).
-    window.setTimeout(() => {
-      if (!this.sheet) this.adBreak('goty');
-    }, GOTY_PARTY_MS);
+    // Its own full-screen page, queued like any other so it never lands on top of a keynote.
+    this.open({ kind: 'goty', id: g.id });
+  }
+
+  /** The fanfare for a full-screen moment, played when its page comes up rather than when it was queued. */
+  private onShown(sheet: Sheet) {
+    if (sheet.kind === 'keynote') {
+      this.confetti();
+      this.vibrate(30);
+    } else if (sheet.kind === 'goty') {
+      this.confetti();
+      this.vibrate([30, 60, 30, 60, 60]);
+    }
   }
 
   private confetti() {
@@ -611,6 +613,7 @@ export class App {
       host.dataset.kind = this.sheet.kind;
       host.dataset.page = sheetPage(this.sheet);
       host.querySelector<HTMLInputElement>('input.text-input')?.focus({ preventScroll: true });
+      this.onShown(this.sheet);
     }
     this.html.sheet = inner;
   }
@@ -635,6 +638,8 @@ export class App {
     window.clearInterval(this.reviewTimer);
     this.sheet = this.queue.shift() ?? null;
     this.els.sheet.dataset.kind = '';
+    // An award party belongs to the page it was thrown on; don't let it spill onto the next one.
+    if (this.sheet) document.querySelector('.award-party')?.remove();
     this.acc = 0;
     this.render();
   }
@@ -831,9 +836,10 @@ export class App {
         return;
       case 'close': {
         // Natural breaks: after a game's reviews and after GameExpo. Maybe a full-screen ad (rare, never for ad-free players).
-        const atBreak = sheet?.kind === 'review' ? 'reviews' : sheet?.kind === 'expo' ? 'expo' : null;
+        const atBreak = sheet?.kind === 'review' ? 'reviews' : sheet?.kind === 'expo' ? 'expo' : sheet?.kind === 'goty' ? 'goty' : null;
         this.close();
-        if (atBreak) this.adBreak(atBreak);
+        // Never break into another full-screen moment that was waiting its turn.
+        if (atBreak && !this.sheet) this.adBreak(atBreak);
         return;
       }
       case 'remove-ads':

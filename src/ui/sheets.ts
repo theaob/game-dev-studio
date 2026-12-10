@@ -50,7 +50,7 @@ import type { StoreItem } from '../core/data';
 import { DECOR, FLOOR_PAINTS, SUPPORTER_DECOR, WALL_PAINTS, decorPrice, isPlaced, ownsDecor, paintPrice, trophyCount } from '../core/decor';
 import type { DecorItem, Paint } from '../core/decor';
 import { acclaimTag, polishPicker } from './views';
-import { acclaimOf, beloved, longAwaitedHype, sequelHype } from '../core/acclaim';
+import { GOTY_ICON, acclaimOf, beloved, longAwaitedHype, sequelHype } from '../core/acclaim';
 import { marketingCost, sizeCost } from '../core/economy';
 import { ACHIEVEMENTS } from '../core/achievements';
 import type { Unlock } from '../save';
@@ -83,6 +83,8 @@ export type Sheet =
   | { kind: 'marketing' }
   | { kind: 'expo' }
   | { kind: 'keynote'; keynote: Keynote }
+  /** A studio game just won Game of the Year (`id`: the released game). */
+  | { kind: 'goty'; id: number }
   | { kind: 'decision' }
   | { kind: 'achievements' }
   | { kind: 'goals' }
@@ -170,6 +172,8 @@ function stateSheet(state: GameState, sheet: Sheet, ads: MonetizationView, unloc
       return expoResults(state);
     case 'keynote':
       return keynote(state, sheet.keynote);
+    case 'goty':
+      return gotyAward(state, sheet.id);
     case 'goals':
       return goalsSheet(state);
     case 'decision':
@@ -1389,6 +1393,35 @@ function keynote(state: GameState, k: Keynote): string {
       <div class="btn-row kn-in" ${step(6)}>
         ${canMake ? `<button class="btn big" data-action="keynote-make" data-arg="${esc(k.platform!)}">Make a game</button>` : ''}
         <button class="btn ${canMake ? 'ghost' : 'big'}" data-action="close">${canMake ? 'Later' : 'Back to work'}</button>
+      </div>
+    </div>`;
+}
+
+/**
+ * Game of the Year: the same dark stage as a console keynote, with the trophy
+ * revealed piece by piece (tap to skip ahead), then what the win brought.
+ */
+function gotyAward(state: GameState, id: number): string {
+  const g = state.released.find((r) => r.id === id);
+  if (!g || g.goty === undefined) return '';
+  const step = (i: number) => `style="--i:${i}"`;
+  return `
+    <div class="keynote goty" data-action="keynote-skip">
+      <div class="kn-lights" aria-hidden="true"></div>
+      <p class="kn-eyebrow kn-in" ${step(0)}>Game of the Year<span>${g.goty}</span></p>
+      <div class="kn-icon kn-in" ${step(1)}>${GOTY_ICON}</div>
+      <h3 class="kn-name kn-in" ${step(2)}>${esc(g.name)}</h3>
+      <p class="kn-kind kn-in" ${step(2)}>by ${esc(state.studioName)}</p>
+      <p class="kn-tagline kn-in" ${step(3)}>“The best game of ${g.goty}.”</p>
+      <div class="kn-specs kn-in" ${step(4)}>
+        <div class="kn-spec"><b>${g.score.toFixed(1)}</b><small>Review score</small></div>
+        <div class="kn-spec"><b>${num(g.unitsSold)}</b><small>Copies sold</small></div>
+        <div class="kn-spec"><b>${num(g.fansGained)}</b><small>Fans won</small></div>
+      </div>
+      <div class="kn-in" ${step(5)}><div class="kn-fit"><span>${topicById(g.topic).icon}</span><span class="tag good">${esc(topicById(g.topic).name)}</span><span class="tag good">${esc(genreById(g.genre).name)}</span></div></div>
+      <div class="kn-crowd kn-in" ${step(5)} aria-hidden="true"><span>👏</span><span>🍾</span><span>🥳</span><span>👏</span><span>🙌</span><span>🎊</span><span>👏</span></div>
+      <div class="btn-row kn-in" ${step(6)}>
+        <button class="btn big" data-action="close">Back to work</button>
       </div>
     </div>`;
 }
