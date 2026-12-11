@@ -45,6 +45,11 @@ export function shareText(studio: string, g: Shareable): string {
   return `🎮 ${name} by my studio ${studio} scored ${score} with the critics! Run your own game studio in ${APP_NAME}:`;
 }
 
+/** Long names step down a size so they fit in two lines of the pixel font. */
+function nameSize(name: string): string {
+  return name.length > 26 ? ' sc-name-xs' : name.length > 16 ? ' sc-name-sm' : '';
+}
+
 /** The picture: a 4:5 card (540×675, saved at 2×) that reads well in any feed. */
 export function shareCardHtml(studio: string, g: Shareable): string {
   const h = shareHeadline(g);
@@ -55,15 +60,21 @@ export function shareCardHtml(studio: string, g: Shareable): string {
       <p class="sc-eyebrow">${esc(studio)} presents<span>${year}</span></p>
       <div class="sc-cover">${coverArt(g, 'lg')}</div>
       <div class="sc-award"><span class="sc-award-icon">${h.icon}</span>${esc(h.title)}</div>
-      <h2 class="sc-name">${esc(g.name)}</h2>
-      <p class="sc-kind">${esc(topicById(g.topic).name)} ${esc(genreById(g.genre).name)} · ${esc(platformById(g.platform).name)}</p>
-      <div class="sc-scores">
-        <div class="sc-score"><b>${g.score.toFixed(1)}</b><small>/ 10</small></div>
-        <div class="sc-reviews">${g.reviews.map((r) => `<span>${r}</span>`).join('')}</div>
+      <div class="sc-body">
+        <h2 class="sc-name${nameSize(g.name)}">${esc(g.name)}</h2>
+        <p class="sc-kind">${esc(topicById(g.topic).name)} ${esc(genreById(g.genre).name)} · ${esc(platformById(g.platform).name)}</p>
+        <div class="sc-scores">
+          <div class="sc-score"><b>${g.score.toFixed(1)}</b><small>/10</small></div>
+          <div class="sc-critics">
+            <small>Critics</small>
+            <div class="sc-reviews">${g.reviews.map((r) => `<span>${r}</span>`).join('')}</div>
+          </div>
+        </div>
       </div>
       <div class="sc-footer">
         <img class="sc-logo" src="icon.svg" alt="" />
-        <span><b>${APP_NAME}</b><small>Run your own game studio · Free on Google Play</small></span>
+        <span class="sc-brand"><b>${APP_NAME}</b><small>Run your own game studio</small></span>
+        <span class="sc-store"><small>Free on</small><b>Google Play</b></span>
       </div>
     </div>`;
 }
