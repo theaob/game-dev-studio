@@ -4,6 +4,7 @@
  */
 import '@fontsource/silkscreen';
 import './pixel.css';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
 
@@ -30,6 +31,11 @@ function apply(): void {
   document.documentElement.dataset.theme = theme;
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+  // The app draws under the phone's status and navigation bars, so their icons must
+  // follow the in-game theme, not the phone's (Light pinned on a dark phone, and back).
+  if (Capacitor.isNativePlatform()) {
+    SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+  }
 }
 
 export function setThemeMode(m: ThemeMode): void {
