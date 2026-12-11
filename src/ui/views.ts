@@ -795,7 +795,7 @@ function staffRow(state: GameState, s: Staff): string {
       </div>
       <div class="sub" style="margin-top:4px">Training also costs ${money(d.cash)}.</div>
     </div>
-    ${s.founder ? '' : `<button class="btn small danger" data-action="fire" data-arg="${s.id}" aria-label="Let ${esc(s.name)} go">✕</button>`}
+    ${s.founder ? '<span class="fire-spacer" aria-hidden="true"></span>' : `<button class="btn small danger fire-btn" data-action="fire" data-arg="${s.id}" aria-label="Let ${esc(s.name)} go">✕</button>`}
   </div>`;
 }
 
