@@ -397,6 +397,27 @@
   padding-right: 10px;
 }
 
+/* Goal swap: the ↻ glyph falls back to a tiny system font at 11px, so draw a
+   pixel refresh icon instead (8×8 grid at 3px a cell, tinted by currentColor). */
+:root[data-theme] .btn.goal-swap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 0;
+}
+
+:root[data-theme] .btn.goal-swap::before {
+  content: '';
+  width: 24px;
+  height: 24px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h3v1h-3zM6 0h1v1h-1zM1 1h1v1h-1zM5 1h2v1h-2zM0 2h1v1h-1zM4 2h3v1h-3zM0 3h1v3h-1zM7 4h1v2h-1zM1 6h1v1h-1zM6 6h1v1h-1zM2 7h4v1h-4z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath d='M2 0h3v1h-3zM6 0h1v1h-1zM1 1h1v1h-1zM5 1h2v1h-2zM0 2h1v1h-1zM4 2h3v1h-3zM0 3h1v3h-1zM7 4h1v2h-1zM1 6h1v1h-1zM6 6h1v1h-1zM2 7h4v1h-4z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
 :root[data-theme] .btn-row > .btn:not(.small) {
   font-size: 13px;
 }
