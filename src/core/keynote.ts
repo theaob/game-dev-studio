@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * New hardware launches with a keynote: a full-screen reveal the game stops
  * for. A keynote is plain data, so anything that launches hardware (a
@@ -46,7 +47,7 @@ export function platformKeynote(p: Platform, year: number = p.start): Keynote {
     name: p.name,
     icon: p.icon,
     kind: p.kind,
-    tagline: p.tagline ?? `The ${p.name} is here.`,
+    tagline: p.tagline ?? t('The {name} is here.', { name: p.name }),
     launchUsers: platformUsers(p, year),
     peakUsers,
     peakYear,

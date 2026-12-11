@@ -1,3 +1,4 @@
+import { dollars, t } from '../i18n';
 /**
  * Custom engines. Research unlocks engine features (Smooth Scrolling, 3D Graphics,
  * Physics...), but a feature does nothing until the studio builds it into an engine:
@@ -51,7 +52,7 @@ export function engineTechBonus(features: readonly string[]): number {
 
 /** The tech bonus as a label: "+32% tech". */
 export function engineTechLabel(features: readonly string[]): string {
-  return `+${Math.round(engineTechBonus(features) * 100)}% tech`;
+  return t('+{pct}% tech', { pct: Math.round(engineTechBonus(features) * 100) });
 }
 
 export function engineById(state: GameState, id: number | undefined): Engine | undefined {
@@ -85,17 +86,17 @@ export function engineCost(state: Pick<GameState, 'week'>, features: number): nu
 
 /** Why this engine can't be started right now, or null if it can. */
 export function engineBlocker(state: GameState, name: string, features: readonly string[]): string | null {
-  if (state.over) return 'The game is over.';
-  if (state.activity) return 'Your team is busy.';
-  if (!name.trim()) return 'Give your engine a name.';
-  if (!features.length) return 'Pick at least one feature.';
-  if (new Set(features).size !== features.length) return 'A feature can only go in once.';
+  if (state.over) return t('The game is over.');
+  if (state.activity) return t('Your team is busy.');
+  if (!name.trim()) return t('Give your engine a name.');
+  if (!features.length) return t('Pick at least one feature.');
+  if (new Set(features).size !== features.length) return t('A feature can only go in once.');
   for (const id of features) {
-    if (!isEngineFeature(id)) return 'Unknown engine feature.';
-    if (!state.researched.includes(id)) return `${featureById(id).name} isn't researched yet.`;
+    if (!isEngineFeature(id)) return t('Unknown engine feature.');
+    if (!state.researched.includes(id)) return t("{name} isn't researched yet.", { name: featureById(id).name });
   }
   const cost = engineCost(state, features.length);
-  if (cost > state.cash) return `You need $${cost.toLocaleString('en-US')} to build this engine.`;
+  if (cost > state.cash) return t('You need {cost} to build this engine.', { cost: dollars(cost) });
   return null;
 }
 
@@ -119,7 +120,7 @@ export function tickEngine(state: GameState, p: EngineProject, events: SimEvent[
   const engine: Engine = { id: nextEngineId(state), name: p.name, features: p.features, builtWeek: state.week };
   (state.engines ??= []).push(engine);
   state.activity = null;
-  notify(state, `${engine.name} is ready: +${Math.round(engineTechBonus(engine.features) * 100)}% tech points in games made with it.`, 'good');
+  notify(state, t('{name} is ready: +{pct}% tech points in games made with it.', { name: engine.name, pct: Math.round(engineTechBonus(engine.features) * 100) }), 'good');
   events.push({ type: 'engineDone', engine });
 }
 

@@ -1,3 +1,4 @@
+import { t as tl, tp } from '../i18n';
 /**
  * Animated pixel-art office. Everything is drawn procedurally onto a small
  * low-resolution canvas, which is then scaled up with nearest-neighbour
@@ -98,7 +99,7 @@ export class OfficeScene {
           this.say(CAT_ID, pickLine(['❤️', 'Purr…', 'Mrrp!', '😺']), 1.8);
           if (this.cat.mode === 'sleep') this.cat = { ...this.cat, mode: 'sit', t: 0 };
         } else {
-          this.say(h.id, `👋 ${h.name === 'You' ? 'Hey boss!' : h.name.split(' ')[0]}`, 2);
+          this.say(h.id, `👋 ${h.name === 'You' || h.name === tl('You') ? tl('Hey boss!') : h.name.split(' ')[0]}`, 2);
         }
         return;
       }
@@ -120,14 +121,14 @@ export class OfficeScene {
 
   /** Shows a speech bubble above someone. */
   say(staffId: number, text: string, life = 2.4) {
-    this.bubbles.set(staffId, { text, age: 0, life });
+    this.bubbles.set(staffId, { text: tl(text), age: 0, life });
   }
 
   /** Everyone reacts at once, e.g. to reviews or a paid contract. */
   cheer(lines: string[]) {
     this.staffIds.forEach((id, i) => {
       // Stagger slightly so it doesn't look robotic.
-      this.bubbles.set(id, { text: pickLine(lines), age: -i * 0.15, life: 2.8 });
+      this.bubbles.set(id, { text: tl(pickLine(lines)), age: -i * 0.15, life: 2.8 });
     });
   }
 
@@ -274,7 +275,15 @@ export class OfficeScene {
     const onBreak = state.staff.filter((s) => this.breaks.has(s.id)).map((s) => s.name);
     this.el.setAttribute(
       'aria-label',
-      `${OFFICES[state.officeLevel].name} with ${state.staff.length} ${state.staff.length === 1 ? 'person' : 'people'} ${mode === 'idle' ? 'relaxing' : 'working'}${working.length ? `. In the zone: ${working.join(', ')}` : ''}${onBreak.length ? `. On a coffee break: ${onBreak.join(', ')}` : ''}.`,
+      [
+        mode === 'idle'
+          ? tp(state.staff.length, '{office} with {n} person relaxing', '{office} with {n} people relaxing', { office: OFFICES[state.officeLevel].name })
+          : tp(state.staff.length, '{office} with {n} person working', '{office} with {n} people working', { office: OFFICES[state.officeLevel].name }),
+        working.length ? tl('In the zone: {names}', { names: working.join(', ') }) : '',
+        onBreak.length ? tl('On a coffee break: {names}', { names: onBreak.join(', ') }) : '',
+      ]
+        .filter(Boolean)
+        .join('. ') + '.',
     );
   }
 

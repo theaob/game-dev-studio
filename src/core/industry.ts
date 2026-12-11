@@ -1,3 +1,4 @@
+import { dollars, fmtNum, lower, score1, t, tp } from '../i18n';
 /**
  * The wider games industry: a yearly trend (a hot genre and topic that sell
  * better), rival studios releasing games, platform rumours and a yearly
@@ -69,8 +70,8 @@ export function newTrend(state: GameState) {
   const genre = pick(state, GENRES.filter((g) => g.id !== ind.trend?.genre)).id;
   const topic = pick(state, TOPICS.filter((t) => t.id !== ind.trend?.topic)).id;
   ind.trend = { year, genre, topic };
-  const owned = state.topics.includes(topic) ? '' : ' (research it to cash in)';
-  headline(state, '🔥', `${year} trend: players can't get enough of ${genreById(genre).name} games, and ${topicById(topic).name} is the topic everyone is talking about${owned}.`, 'good');
+  const owned = state.topics.includes(topic) ? '' : ` ${t('(research it to cash in)')}`;
+  headline(state, '🔥', t("{year} trend: players can't get enough of {genre} games, and {topic} is the topic everyone is talking about.", { year, genre: genreById(genre).name, topic: topicById(topic).name }) + owned, 'good');
 }
 
 /** Sales multiplier from this year's trend. */
@@ -103,11 +104,11 @@ function rivalRelease(state: GameState) {
   const score = Math.round(Math.min(9.9, Math.max(2.5, rival.quality + range(state, -2, 1.8))) * 10) / 10;
   ind.rivalGames.push({ week: state.week, studio: rival.name, name, genre, topic, score });
   if (ind.rivalGames.length > 30) ind.rivalGames.shift();
-  const what = `${topicById(topic).name} ${genreById(genre).name} on ${platform.name}`;
-  if (score >= 9) headline(state, '🏆', `${rival.name}'s ${name} (${what}) is a smash hit: ${score.toFixed(1)}. ${topicById(topic).name} ${genreById(genre).name} games will have a hard time for a while.`, 'bad');
-  else if (score >= RIVAL_HIT_SCORE) headline(state, '⭐', `${rival.name} released ${name} (${what}) to great reviews: ${score.toFixed(1)}.`, 'info');
-  else if (score < 5) headline(state, '💥', `${rival.name}'s ${name} (${what}) flopped with ${score.toFixed(1)}.`, 'info');
-  else headline(state, '🎮', `${rival.name} released ${name} (${what}): ${score.toFixed(1)}.`, 'info');
+  const what = t('{topic} {genre} on {platform}', { topic: topicById(topic).name, genre: genreById(genre).name, platform: platform.name });
+  if (score >= 9) headline(state, '🏆', t("{studio}'s {game} ({what}) is a smash hit: {score}. {topic} {genre} games will have a hard time for a while.", { studio: rival.name, game: name, what, score: score1(score), topic: topicById(topic).name, genre: genreById(genre).name }), 'bad');
+  else if (score >= RIVAL_HIT_SCORE) headline(state, '⭐', t('{studio} released {game} ({what}) to great reviews: {score}.', { studio: rival.name, game: name, what, score: score1(score) }), 'info');
+  else if (score < 5) headline(state, '💥', t("{studio}'s {game} ({what}) flopped with {score}.", { studio: rival.name, game: name, what, score: score1(score) }), 'info');
+  else headline(state, '🎮', t('{studio} released {game} ({what}): {score}.', { studio: rival.name, game: name, what, score: score1(score) }), 'info');
 }
 
 function yearlyIndustry(state: GameState, events: SimEvent[]) {
@@ -121,23 +122,23 @@ function yearlyIndustry(state: GameState, events: SimEvent[]) {
     headline(
       state,
       '🗓️',
-      `${last} in review: ${state.studioName} released ${mine.length} game${mine.length > 1 ? 's' : ''} (average ${avg.toFixed(1)}, $${Math.round(revenue).toLocaleString('en-US')} so far). Best: ${best.name}.`,
+      tp(mine.length, '{year} in review: {studio} released {n} game (average {avg}, {revenue} so far). Best: {best}.', '{year} in review: {studio} released {n} games (average {avg}, {revenue} so far). Best: {best}.', { year: last, studio: state.studioName, avg: score1(avg), revenue: dollars(revenue), best: best.name }),
       avg >= 7 ? 'good' : avg < 5 ? 'bad' : 'info',
     );
   }
   for (const p of PLATFORMS) {
     if (p.start === year) {
-      headline(state, '🚀', `The ${p.name} (${p.kind}) is out now!`, 'good');
+      headline(state, '🚀', t('The {name} ({kind}) is out now!', { name: p.name, kind: p.kind }), 'good');
       events.push({ type: 'keynote', keynote: platformKeynote(p, year) });
     }
     if (p.start === year + 1) headline(state, '👀', comingNextYear(p));
-    if (p.end === year) headline(state, '🪦', `The ${p.name} has been discontinued.`);
-    if (p.end === year + 1) headline(state, '📉', `The ${p.name} is on its way out: it will be discontinued next year.`, 'bad');
+    if (p.end === year) headline(state, '🪦', t('The {name} has been discontinued.', { name: p.name }));
+    if (p.end === year + 1) headline(state, '📉', t('The {name} is on its way out: it will be discontinued next year.', { name: p.name }), 'bad');
   }
   for (const n of HARDWARE_NEWS) if (n.year === year) headline(state, n.icon, n.text, n.kind ?? 'info');
   for (const r of RIVALS) {
-    if (r.from === year && year > RIVALS[0].from) headline(state, '🏢', `A new studio, ${r.name}, has opened its doors.`);
-    if (r.until === year && !state.acquired?.includes(r.name)) headline(state, '🏚️', `${r.name} has closed down.`, 'bad');
+    if (r.from === year && year > RIVALS[0].from) headline(state, '🏢', t('A new studio, {name}, has opened its doors.', { name: r.name }));
+    if (r.until === year && !state.acquired?.includes(r.name)) headline(state, '🏚️', t('{name} has closed down.', { name: r.name }), 'bad');
   }
   gameOfTheYear(state, last);
   newTrend(state);
@@ -161,21 +162,23 @@ export function gameOfTheYear(state: GameState, year: number) {
     const remaining = Math.max(0, best.targetUnits - best.unitsSold);
     const onSale = remaining > 0 && best.weeksOnMarket < SALES_WEEKS;
     if (onSale) best.targetUnits += Math.round(remaining * GOTY_SALES_BOOST);
-    const sales = onSale ? `, ${Math.round(GOTY_SALES_BOOST * 100)}% more copies of what it has left to sell` : '';
-    const beat = rival ? ` It beat ${rival.studio}'s ${rival.name} (${rival.score.toFixed(1)}).` : '';
-    headline(state, GOTY_ICON, `Game of the Year ${year}: ${state.studioName}'s ${best.name} (${best.score.toFixed(1)})!${beat}`, 'good');
-    notify(state, `${GOTY_ICON} ${best.name} is Game of the Year ${year}! +${fans.toLocaleString('en-US')} fans${sales}.`, 'good');
+    const beat = rival ? ` ${t("It beat {studio}'s {game} ({score}).", { studio: rival.studio, game: rival.name, score: score1(rival.score) })}` : '';
+    headline(state, GOTY_ICON, t("Game of the Year {year}: {studio}'s {game} ({score})!", { year, studio: state.studioName, game: best.name, score: score1(best.score) }) + beat, 'good');
+    const won = onSale
+      ? t('{game} is Game of the Year {year}! +{fans} fans, {pct}% more copies of what it has left to sell.', { game: best.name, year, fans: fmtNum(fans), pct: Math.round(GOTY_SALES_BOOST * 100) })
+      : t('{game} is Game of the Year {year}! +{fans} fans.', { game: best.name, year, fans: fmtNum(fans) });
+    notify(state, `${GOTY_ICON} ${won}`, 'good');
   } else if (rival) {
-    const yours = best && best.score >= RIVAL_HIT_SCORE ? ` Your best, ${best.name} (${best.score.toFixed(1)}), was in the running.` : '';
-    headline(state, GOTY_ICON, `Game of the Year ${year}: ${rival.studio}'s ${rival.name} (${rival.score.toFixed(1)}).${yours}`, 'info');
+    const yours = best && best.score >= RIVAL_HIT_SCORE ? ` ${t('Your best, {game} ({score}), was in the running.', { game: best.name, score: score1(best.score) })}` : '';
+    headline(state, GOTY_ICON, t("Game of the Year {year}: {studio}'s {game} ({score}).", { year, studio: rival.studio, game: rival.name, score: score1(rival.score) }) + yours, 'info');
   }
 }
 
 /** The January headline the year before a platform launches. */
 function comingNextYear(p: Platform): string {
-  if (p.announced === undefined || p.announced >= p.start - 1) return `Rumour: a new ${p.kind.toLowerCase()}, the ${p.name}, arrives next year.`;
-  if (p.codename) return `${p.maker} reveals the real name of ${p.codename}: the ${p.name} arrives next year.`;
-  return `The ${p.name} from ${p.maker} arrives next year.`;
+  if (p.announced === undefined || p.announced >= p.start - 1) return t('Rumour: a new {kind}, the {name}, arrives next year.', { kind: lower(p.kind), name: p.name });
+  if (p.codename) return t('{maker} reveals the real name of {codename}: the {name} arrives next year.', { maker: p.maker ?? '', codename: p.codename, name: p.name });
+  return t('The {name} from {maker} arrives next year.', { name: p.name, maker: p.maker ?? '' });
 }
 
 /** Whether a platform has been announced (or rumoured) by `week`, before it's out. */
@@ -196,10 +199,10 @@ function summerShow(state: GameState) {
   const year = yearOf(state.week);
   for (const p of PLATFORMS) {
     if (p.announced !== year) continue;
-    const when = p.start === year + 1 ? 'next year' : `in ${p.start}`;
+    const when = p.start === year + 1 ? t('next year') : t('in {year}', { year: p.start });
     const text = p.codename && p.start > year + 1
-      ? `${p.maker} announces new ${p.kind.toLowerCase()} hardware, codename ${p.codename}. It's due ${when}.`
-      : `${p.maker} announces the ${p.name}, a new ${p.kind.toLowerCase()} out ${when}.`;
+      ? t("{maker} announces new {kind} hardware, codename {codename}. It's due {when}.", { maker: p.maker ?? '', kind: lower(p.kind), codename: p.codename, when })
+      : t('{maker} announces the {name}, a new {kind} out {when}.', { maker: p.maker ?? '', name: p.name, kind: lower(p.kind), when });
     headline(state, '📣', text, 'info');
     notify(state, `📣 ${text}`, 'info');
   }

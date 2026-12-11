@@ -1,3 +1,4 @@
+import { localize } from '../i18n';
 /**
  * Marketing: hype built during development, the yearly GameExpo, and pushes for
  * games already on sale. Definitions and formulas live here; the actions that
@@ -52,6 +53,7 @@ export const PROMOS: Promo[] = [
   { id: 'press_tour', name: 'Press tour', icon: '🎤', desc: 'Fly the team around to demo the game to the press.', price: 25000, hype: 30, fromPhase: 0, research: 'marketing' },
   { id: 'tv_spot', name: 'TV commercial', icon: '📺', desc: 'A prime-time ad that puts the game in every living room.', price: 80000, hype: 55, fromPhase: 1, research: 'marketing' },
 ];
+localize(PROMOS, ['name', 'desc']);
 
 export function promoById(id: string): Promo {
   const p = PROMOS.find((x) => x.id === id);
@@ -107,6 +109,7 @@ export const BOOTHS: Booth[] = [
   { id: 'medium', name: 'Medium booth', price: 20000, hype: 30, fans: 1000 },
   { id: 'big', name: 'Big stage booth', price: 60000, hype: 50, fans: 3000 },
 ];
+localize(BOOTHS, ['name']);
 
 export function boothById(id: string): Booth {
   const b = BOOTHS.find((x) => x.id === id);
@@ -148,6 +151,7 @@ export const SALES_PUSHES: SalesPush[] = [
   { id: 'sale', name: 'Discount sale', icon: '🏷️', desc: '40% off for the rest of its run: 70% more copies and more new fans.', price: 0 },
   { id: 'tv_ads', name: 'TV ad blitz', icon: '📺', desc: '+35% on the copies it has left to sell.', price: 60000, research: 'marketing' },
 ];
+localize(SALES_PUSHES, ['name', 'desc']);
 
 export function salesPushById(id: string): SalesPush {
   const p = SALES_PUSHES.find((x) => x.id === id);

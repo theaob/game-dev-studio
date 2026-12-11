@@ -13,6 +13,7 @@ import type { ReleasedGame } from '../core/types';
 import { releaseCelebration } from './celebration';
 import { coverArt } from './cover';
 import { esc } from './format';
+import { score1, t } from '../i18n';
 
 /** Where friends can get the game. */
 export const STORE_URL = 'https://play.google.com/store/apps/details?id=io.github.theaob.gamedevstudio';
@@ -29,20 +30,20 @@ export function canShareGame(g: Pick<ReleasedGame, 'score' | 'acclaim' | 'goty'>
 
 /** The headline of the card: the biggest thing the game achieved. */
 export function shareHeadline(g: Shareable): { icon: string; title: string; tier: string } {
-  if (g.goty !== undefined) return { icon: GOTY_ICON, title: `Game of the Year ${g.goty}`, tier: 'goty' };
+  if (g.goty !== undefined) return { icon: GOTY_ICON, title: t('Game of the Year {year}', { year: g.goty }), tier: 'goty' };
   const party = releaseCelebration(g);
   if (party) return { icon: party.icon, title: party.title.replace(/!$/, ''), tier: party.tier };
-  return { icon: '⭐', title: 'Critics love it', tier: 'hit' };
+  return { icon: '⭐', title: t('Critics love it'), tier: 'hit' };
 }
 
 /** The message that goes with the picture. The share sheet adds the store link after it. */
 export function shareText(studio: string, g: Shareable): string {
-  const score = `${g.score.toFixed(1)}/10`;
+  const score = `${score1(g.score)}/10`;
   const name = `"${g.name}"`;
-  if (g.goty !== undefined) return `🏆 My studio ${studio} just won Game of the Year ${g.goty} with ${name} (${score})! Run your own game studio in ${APP_NAME}:`;
+  if (g.goty !== undefined) return `🏆 ${t('My studio {studio} just won Game of the Year {year} with {game} ({score})! Run your own game studio in {app}:', { studio, year: g.goty, game: name, score, app: APP_NAME })}`;
   const h = shareHeadline(g);
-  if (h.tier !== 'hit') return `${h.icon} ${name} by my studio ${studio} is a ${h.title}! Reviewers gave it ${score}. Run your own game studio in ${APP_NAME}:`;
-  return `🎮 ${name} by my studio ${studio} scored ${score} with the critics! Run your own game studio in ${APP_NAME}:`;
+  if (h.tier !== 'hit') return `${h.icon} ${t('{game} by my studio {studio} is a {award}! Reviewers gave it {score}. Run your own game studio in {app}:', { game: name, studio, award: h.title, score, app: APP_NAME })}`;
+  return `🎮 ${t('{game} by my studio {studio} scored {score} with the critics! Run your own game studio in {app}:', { game: name, studio, score, app: APP_NAME })}`;
 }
 
 /** Long names step down a size so they fit in two lines of the pixel font. */
@@ -57,24 +58,24 @@ export function shareCardHtml(studio: string, g: Shareable): string {
   return `
     <div class="share-card sc-${h.tier}">
       <div class="sc-glow"></div>
-      <p class="sc-eyebrow">${esc(studio)} presents<span>${year}</span></p>
+      <p class="sc-eyebrow">${t('{studio} presents', { studio: esc(studio) })}<span>${year}</span></p>
       <div class="sc-cover">${coverArt(g, 'lg')}</div>
       <div class="sc-award"><span class="sc-award-icon">${h.icon}</span>${esc(h.title)}</div>
       <div class="sc-body">
         <h2 class="sc-name${nameSize(g.name)}">${esc(g.name)}</h2>
         <p class="sc-kind">${esc(topicById(g.topic).name)} ${esc(genreById(g.genre).name)} · ${esc(platformById(g.platform).name)}</p>
         <div class="sc-scores">
-          <div class="sc-score"><b>${g.score.toFixed(1)}</b><small>/10</small></div>
+          <div class="sc-score"><b>${score1(g.score)}</b><small>/10</small></div>
           <div class="sc-critics">
-            <small>Critics</small>
+            <small>${t('Critics')}</small>
             <div class="sc-reviews">${g.reviews.map((r) => `<span>${r}</span>`).join('')}</div>
           </div>
         </div>
       </div>
       <div class="sc-footer">
         <img class="sc-logo" src="icon.svg" alt="" />
-        <span class="sc-brand"><b>${APP_NAME}</b><small>Run your own game studio</small></span>
-        <span class="sc-store"><small>Free on</small><b>Google Play</b></span>
+        <span class="sc-brand"><b lang="en">${APP_NAME}</b><small>${t('Run your own game studio')}</small></span>
+        <span class="sc-store"><small>${t('Free on')}</small><b>Google Play</b></span>
       </div>
     </div>`;
 }
@@ -113,7 +114,7 @@ export async function shareGame(studio: string, g: Shareable): Promise<ShareResu
       const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
       const saved = await Filesystem.writeFile({ path: `share/${fileName(g)}`, data: png, directory: Directory.Cache, recursive: true });
       try {
-        await Share.share({ title: g.name, text, url: STORE_URL, files: [saved.uri], dialogTitle: 'Share your game' });
+        await Share.share({ title: g.name, text, url: STORE_URL, files: [saved.uri], dialogTitle: t('Share your game') });
         return 'shared';
       } catch (e) {
         // Closing the share sheet without picking an app rejects too.

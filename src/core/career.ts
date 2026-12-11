@@ -7,6 +7,7 @@ import { acclaimOf } from './acclaim';
 import { seriesNumber } from './sequels';
 import { yearOf } from './time';
 import type { GameState, ReleasedGame } from './types';
+import { localize, t } from '../i18n';
 
 /** A hit, for the career summary: the same bar as a trophy on the trophy shelf. */
 export const CAREER_HIT_SCORE = 8;
@@ -56,12 +57,12 @@ export interface CareerTitle {
 /** What the industry remembers the studio as, best first. */
 export function careerTitle(c: CareerStats): CareerTitle {
   const awards = c.choice + c.masterpieces;
-  if (c.masterpieces >= 3 || (c.gotyYears.length >= 5 && awards >= 3)) return { icon: '👑', name: 'Legend', desc: 'One of the great studios. Players will be talking about your games for decades.' };
-  if (c.gotyYears.length >= 2 || awards >= 2) return { icon: '🏆', name: 'Hall of Famer', desc: 'Award-winning games that defined their years.' };
-  if (c.gotyYears.length >= 1 || awards >= 1) return { icon: '🏅', name: 'Critically Acclaimed', desc: 'The critics loved your best work.' };
-  if (c.hits >= 5) return { icon: '⭐', name: 'Hitmaker', desc: 'Hit after hit, year after year.' };
-  if (c.games >= 10) return { icon: '🎮', name: 'Industry Veteran', desc: 'Four decades of making games, through every console war.' };
-  return { icon: '🌱', name: 'Indie Survivor', desc: 'Small, stubborn and still standing.' };
+  if (c.masterpieces >= 3 || (c.gotyYears.length >= 5 && awards >= 3)) return { icon: '👑', name: t('Legend'), desc: t('One of the great studios. Players will be talking about your games for decades.') };
+  if (c.gotyYears.length >= 2 || awards >= 2) return { icon: '🏆', name: t('Hall of Famer'), desc: t('Award-winning games that defined their years.') };
+  if (c.gotyYears.length >= 1 || awards >= 1) return { icon: '🏅', name: t('Critically Acclaimed'), desc: t('The critics loved your best work.') };
+  if (c.hits >= 5) return { icon: '⭐', name: t('Hitmaker'), desc: t('Hit after hit, year after year.') };
+  if (c.games >= 10) return { icon: '🎮', name: t('Industry Veteran'), desc: t('Four decades of making games, through every console war.') };
+  return { icon: '🌱', name: t('Indie Survivor'), desc: t('Small, stubborn and still standing.') };
 }
 
 // ---------------------------------------------------------------------------
@@ -90,6 +91,7 @@ export const RECORD_KEYS: { key: RecordKey; label: string }[] = [
   { key: 'revenue', label: 'Total revenue' },
   { key: 'fans', label: 'Fans' },
 ];
+localize(RECORD_KEYS, ['label']);
 
 /** An average over a handful of games says little: it only counts from this many releases. */
 export const AVG_RECORD_MIN_GAMES = 5;

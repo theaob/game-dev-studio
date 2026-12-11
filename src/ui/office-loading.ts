@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { OfficeView } from './office-view';
 
 /** Whether this device can render the 3D office. */
@@ -17,7 +18,7 @@ export class OfficeLoading implements OfficeView {
   constructor() {
     this.el = document.createElement('div');
     this.el.className = 'office-loading';
-    this.el.innerHTML = '<span>Setting up the office…</span>';
+    this.el.innerHTML = `<span>${t('Setting up the office…')}</span>`;
   }
 
   draw() {}

@@ -5,6 +5,7 @@
  */
 import { friendly, priceIndex } from './economy';
 import type { GameState } from './types';
+import { localize, t } from '../i18n';
 
 export interface Paint {
   id: string;
@@ -58,6 +59,9 @@ export const DECOR: DecorItem[] = [
   { id: 'statue', name: 'Golden Controller', icon: '🎮', desc: 'A gleaming gold game controller on a marble plinth.', price: 0, supporter: true },
   { id: 'disco', name: 'Disco Ball', icon: '🪩', desc: 'A spinning mirror ball that throws coloured light around the room.', price: 0, supporter: true },
 ];
+localize(WALL_PAINTS, ['name']);
+localize(FLOOR_PAINTS, ['name']);
+localize(DECOR, ['name', 'desc']);
 
 /** Decorations in the Supporter Pack. */
 export const SUPPORTER_DECOR = DECOR.filter((d) => d.supporter);
@@ -106,10 +110,10 @@ export function placedDecor(state: GameState): DecorId[] {
 /** Repaints a surface (`id` empty for the original colours). Returns an error message, or null on success. */
 export function repaint(state: GameState, surface: 'wall' | 'floor', id: string): string | null {
   const current = state.decor?.[surface] ?? '';
-  if (id === current) return 'Already painted that colour.';
-  if (id && !paintList(surface).some((p) => p.id === id)) return 'Unknown colour.';
+  if (id === current) return t('Already painted that colour.');
+  if (id && !paintList(surface).some((p) => p.id === id)) return t('Unknown colour.');
   const price = id ? paintPrice(state) : 0;
-  if (price > state.cash) return 'Not enough cash.';
+  if (price > state.cash) return t('Not enough cash.');
   state.cash -= price;
   const decor = { ...state.decor };
   if (id) decor[surface] = id;
@@ -124,10 +128,10 @@ export function repaint(state: GameState, surface: 'wall' | 'floor', id: string)
  */
 export function buyDecor(state: GameState, id: DecorId, supporter = false): string | null {
   const item = decorById(id);
-  if (ownsDecor(state, id)) return 'Already owned.';
-  if (item.supporter && !supporter) return 'Part of the Supporter Pack.';
+  if (ownsDecor(state, id)) return t('Already owned.');
+  if (item.supporter && !supporter) return t('Part of the Supporter Pack.');
   const price = decorPrice(state, id);
-  if (price > state.cash) return 'Not enough cash.';
+  if (price > state.cash) return t('Not enough cash.');
   state.cash -= price;
   state.decor = { ...state.decor, owned: [...(state.decor?.owned ?? []), id], placed: [...(state.decor?.placed ?? []), id] };
   return null;
@@ -135,7 +139,7 @@ export function buyDecor(state: GameState, id: DecorId, supporter = false): stri
 
 /** Places an owned decoration, or puts it away. Free. */
 export function toggleDecor(state: GameState, id: DecorId): string | null {
-  if (!ownsDecor(state, id)) return "You don't own that yet.";
+  if (!ownsDecor(state, id)) return t("You don't own that yet.");
   const placed = state.decor?.placed ?? [];
   state.decor = { ...state.decor, placed: placed.includes(id) ? placed.filter((x) => x !== id) : [...placed, id] };
   return null;

@@ -1,3 +1,4 @@
+import { t as tl, tp, upper } from '../i18n';
 /**
  * The studio as a 3D low-poly diorama, rendered with three.js.
  *
@@ -578,7 +579,7 @@ export class Office3D implements OfficeView {
     this.bubbles.get(staffId)?.el.remove();
     const el = document.createElement('div');
     el.className = 'bubble3d';
-    el.textContent = text;
+    el.textContent = tl(text);
     this.overlay.appendChild(el);
     this.bubbles.set(staffId, { el, age: 0, life });
   }
@@ -680,7 +681,15 @@ export class Office3D implements OfficeView {
     const inZoneNames = zoners.map((r) => r.name);
     this.el.setAttribute(
       'aria-label',
-      `${OFFICES[state.officeLevel].name} in 3D with ${state.staff.length} ${state.staff.length === 1 ? 'person' : 'people'} ${mode === 'idle' ? 'relaxing' : 'working'}${inZoneNames.length ? `. In the zone: ${inZoneNames.join(', ')}` : ''}${onBreak.length ? `. On a coffee break: ${onBreak.join(', ')}` : ''}.`,
+      [
+        mode === 'idle'
+          ? tp(state.staff.length, '{office} with {n} person relaxing', '{office} with {n} people relaxing', { office: OFFICES[state.officeLevel].name })
+          : tp(state.staff.length, '{office} with {n} person working', '{office} with {n} people working', { office: OFFICES[state.officeLevel].name }),
+        inZoneNames.length ? tl('In the zone: {names}', { names: inZoneNames.join(', ') }) : '',
+        onBreak.length ? tl('On a coffee break: {names}', { names: onBreak.join(', ') }) : '',
+      ]
+        .filter(Boolean)
+        .join('. ') + '.',
     );
   }
 
@@ -973,7 +982,7 @@ export class Office3D implements OfficeView {
       c.height = 128;
       const g = c.getContext('2d')!;
       g.font = '600 64px "Bricolage Grotesque Variable", system-ui, sans-serif';
-      const text = state.studioName.toUpperCase();
+      const text = upper(state.studioName);
       const scale = Math.min(1, 470 / Math.max(1, g.measureText(text).width));
       g.font = `600 ${Math.floor(64 * scale)}px "Bricolage Grotesque Variable", system-ui, sans-serif`;
       g.textAlign = 'center';
@@ -2168,7 +2177,7 @@ export class Office3D implements OfficeView {
         if (this.catState.mode === 'sleep') this.catState = { ...this.catState, mode: 'sit', t: 0 };
       } else {
         const r = this.rigs.get(id);
-        if (r) this.say(id, `👋 ${r.name === 'You' ? 'Hey boss!' : r.name.split(' ')[0]}`, 2);
+        if (r) this.say(id, `👋 ${r.name === 'You' || r.name === tl('You') ? tl('Hey boss!') : r.name.split(' ')[0]}`, 2);
       }
       return;
     }

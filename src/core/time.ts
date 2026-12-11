@@ -1,3 +1,5 @@
+import { lng } from '../i18n';
+
 export const START_YEAR = 1985;
 export const END_YEAR = 2025;
 export const WEEKS_PER_MONTH = 4;
@@ -5,6 +7,12 @@ export const WEEKS_PER_YEAR = 48;
 export const TOTAL_WEEKS = (END_YEAR - START_YEAR + 1) * WEEKS_PER_YEAR;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS_TR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+/** Short month name in the player's language (0 = January). */
+export function monthName(month: number): string {
+  return (lng() === 'tr' ? MONTHS_TR : MONTHS)[month];
+}
 
 export function yearOf(week: number): number {
   return START_YEAR + Math.floor(week / WEEKS_PER_YEAR);
@@ -18,12 +26,12 @@ export function yearFraction(week: number): number {
 export function formatDate(week: number): string {
   const month = Math.floor((week % WEEKS_PER_YEAR) / WEEKS_PER_MONTH);
   const w = (week % WEEKS_PER_MONTH) + 1;
-  return `${MONTHS[month]} ${yearOf(week)} · W${w}`;
+  return `${monthName(month)} ${yearOf(week)} · ${lng() === 'tr' ? 'H' : 'W'}${w}`;
 }
 
 export function formatShortDate(week: number): string {
   const month = Math.floor((week % WEEKS_PER_YEAR) / WEEKS_PER_MONTH);
-  return `${MONTHS[month]} ${yearOf(week)}`;
+  return `${monthName(month)} ${yearOf(week)}`;
 }
 
 /**

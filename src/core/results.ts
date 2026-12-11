@@ -1,6 +1,7 @@
 /** How a released game did: what it cost, what it made, and how successful it was. */
 import { SALES_WEEKS } from './sim';
 import type { ReleasedGame } from './types';
+import { localize } from '../i18n';
 
 /** Everything spent on the game. Old saves only know the production cost. */
 export function totalCost(g: ReleasedGame): number {
@@ -34,6 +35,7 @@ export const VERDICTS: Verdict[] = [
   { id: 'even', label: 'Broke even', icon: '😐' },
   { id: 'flop', label: 'Flop', icon: '💸' },
 ];
+localize(VERDICTS, ['label']);
 
 /** Revenue as a multiple of cost: 1 = broke even. Uses the projection while the game is still selling. */
 export function returnMultiple(g: ReleasedGame): number {

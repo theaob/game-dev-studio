@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Ads (Google AdMob) and the "Remove ads" and "Supporter Pack" purchases (Google Play Billing).
  * Either purchase turns off interstitials and gives reward-video rewards without the video.
@@ -447,19 +448,19 @@ export class Monetization {
       this.onChange();
       return null;
     }
-    if (!this.purchases) return 'Purchases are only available in the Android app from Google Play.';
+    if (!this.purchases) return t('Purchases are only available in the Android app from Google Play.');
     if (owned()) return null;
     const { NativePurchases, PURCHASE_TYPE } = this.purchases;
     this.busy = true;
     this.onChange();
     try {
-      const t = await NativePurchases.purchaseProduct({ productIdentifier: product, productType: PURCHASE_TYPE.INAPP, quantity: 1 });
-      if (t.purchaseState !== undefined && t.purchaseState !== '1') return 'Your payment is pending. It will switch on once it goes through.';
+      const bought = await NativePurchases.purchaseProduct({ productIdentifier: product, productType: PURCHASE_TYPE.INAPP, quantity: 1 });
+      if (bought.purchaseState !== undefined && bought.purchaseState !== '1') return t('Your payment is pending. It will switch on once it goes through.');
       this.setOwned(this.removeAds || product === REMOVE_ADS_PRODUCT, this.supporter || product === SUPPORTER_PRODUCT);
       return null;
     } catch (e) {
       const msg = String((e as Error)?.message ?? e);
-      return /cancel/i.test(msg) ? 'Purchase cancelled.' : 'The purchase did not go through. Please try again.';
+      return /cancel/i.test(msg) ? t('Purchase cancelled.') : t('The purchase did not go through. Please try again.');
     } finally {
       this.busy = false;
       this.onChange();
@@ -468,15 +469,15 @@ export class Monetization {
 
   /** Restores purchases after a reinstall or on a new phone. Returns a message for the player. */
   async restore(): Promise<string> {
-    if (!this.purchases) return 'Purchases are only available in the Android app from Google Play.';
+    if (!this.purchases) return t('Purchases are only available in the Android app from Google Play.');
     try {
       await this.purchases.NativePurchases.restorePurchases();
       await this.refreshOwnership();
       this.onChange();
-      if (this.supporter) return 'Supporter Pack restored. Thanks for your support!';
-      return this.adFree ? 'Ads removed. Thanks for your support!' : 'No purchases found for this Google account.';
+      if (this.supporter) return t('Supporter Pack restored. Thanks for your support!');
+      return this.adFree ? t('Ads removed. Thanks for your support!') : t('No purchases found for this Google account.');
     } catch {
-      return 'Could not reach Google Play. Please try again.';
+      return t('Could not reach Google Play. Please try again.');
     }
   }
 }

@@ -6,6 +6,7 @@
  */
 import { genreById, topicById } from './data';
 import type { ReleasedGame } from './types';
+import { LOCALIZED, t } from '../i18n';
 
 /** Quotes by score band, low to high. `{topic}` and `{genre}` are filled in. */
 const BANDS: { min: number; quotes: string[] }[] = [
@@ -20,6 +21,8 @@ const BANDS: { min: number; quotes: string[] }[] = [
 const BUGGY = ['Crashed on us three times.', 'Fun, when it works.', 'Needs a patch, badly.', 'More bugs than a rainforest.'];
 const SEQUEL_GOOD = ['Even better than the first.', 'A sequel done right.', 'More of what fans love.'];
 const SEQUEL_BAD = ['The original was better.', 'Running out of ideas?', 'A sequel nobody needed.'];
+
+for (const line of [...BANDS.flatMap((b) => b.quotes), ...BUGGY, ...SEQUEL_GOOD, ...SEQUEL_BAD]) LOCALIZED.add(line);
 
 /** Small deterministic hash so each outlet picks its own line for each game. */
 function hash(a: number, b: number): number {
@@ -45,5 +48,5 @@ export function reviewQuote(g: ReleasedGame, i: number): string {
   else pool = [...BANDS].reverse().find((b) => score >= b.min)!.quotes;
   // Outlets step through the pool from a per-game start, so two outlets with the same score say different things.
   const line = pool[(hash(g.id + 1, 0) + i) % pool.length];
-  return line.replace('{genre}', genreById(g.genre).name).replace('{topic}', topicById(g.topic).name);
+  return t(line, { genre: genreById(g.genre).name, topic: topicById(g.topic).name });
 }

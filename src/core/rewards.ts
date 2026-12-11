@@ -1,3 +1,4 @@
+import { dollars, fmtNum, localize, t, tp } from '../i18n';
 /**
  * Rewards for watching an optional video ad (Android app only). Each one has a
  * cooldown in game weeks, so they help without replacing the real economy.
@@ -29,6 +30,7 @@ export const REWARDS: Reward[] = [
   { id: 'headhunter', icon: '🎸', name: 'Headhunter on the house', desc: 'The headhunter searches for a rockstar without charging a fee.', cooldown: 52, notInStore: true },
   { id: 'pitch', icon: '🎤', name: 'Elevator pitch', desc: 'Investors pay the upfront costs of a game you can\'t afford.', cooldown: PITCH_COOLDOWN, notInStore: true },
 ];
+localize(REWARDS, ['name', 'desc']);
 
 /** Espresso Bar weeks a reward gives (the same as buying it). */
 const ESPRESSO_WEEKS = 4;
@@ -51,11 +53,11 @@ export function researchGrant(state: GameState): number {
 
 /** What the reward gives right now, for the button label. */
 export function rewardAmount(state: GameState, id: RewardId): string {
-  if (id === 'investor') return `+$${investorCash(state).toLocaleString('en-US')}`;
-  if (id === 'research') return `+${researchGrant(state)} RP`;
-  if (id === 'headhunter') return 'Free search';
-  if (id === 'pitch') return 'Upfront costs';
-  return `+${ESPRESSO_WEEKS} weeks`;
+  if (id === 'investor') return `+${dollars(investorCash(state))}`;
+  if (id === 'research') return t('+{n} RP', { n: researchGrant(state) });
+  if (id === 'headhunter') return t('Free search');
+  if (id === 'pitch') return t('Upfront costs');
+  return t('+{n} weeks', { n: ESPRESSO_WEEKS });
 }
 
 /** Game weeks until a reward can be claimed again (0 = now). */
@@ -67,12 +69,12 @@ export function rewardCooldown(state: GameState, id: RewardId): number {
 
 /** Why a reward can't be claimed right now, or null if it can. */
 export function rewardBlocker(state: GameState, id: RewardId): string | null {
-  if (state.over) return 'The game is over.';
+  if (state.over) return t('The game is over.');
   const wait = rewardCooldown(state, id);
-  if (wait > 0) return `Available again in ${wait} week${wait === 1 ? '' : 's'}.`;
-  if (id === 'espresso' && state.activity?.kind !== 'game') return 'Only while making a game.';
+  if (wait > 0) return tp(wait, 'Available again in {n} week.', 'Available again in {n} weeks.');
+  if (id === 'espresso' && state.activity?.kind !== 'game') return t('Only while making a game.');
   if (id === 'headhunter') return headhuntBlocker(state, true);
-  if (id === 'pitch') return 'Pitch from the New game screen.';
+  if (id === 'pitch') return t('Pitch from the New game screen.');
   return null;
 }
 
@@ -83,16 +85,16 @@ export function claimReward(state: GameState, id: RewardId): string | null {
   if (id === 'investor') {
     const cash = investorCash(state);
     state.cash += cash;
-    notify(state, `An investor believes in you: +$${cash.toLocaleString('en-US')}.`, 'good');
+    notify(state, t('An investor believes in you: +{cash}.', { cash: dollars(cash) }), 'good');
   } else if (id === 'research') {
     const rp = researchGrant(state);
     state.rp += rp;
-    notify(state, `Research grant: +${rp} RP.`, 'good');
+    notify(state, t('Research grant: +{n} RP.', { n: rp }), 'good');
   } else if (id === 'headhunter') {
     startHeadhunt(state, true);
   } else {
     state.boosts = { ...state.boosts, coffee: boostWeeks(state, 'coffee') + ESPRESSO_WEEKS };
-    notify(state, `Free Espresso Bar for ${ESPRESSO_WEEKS} weeks!`, 'good');
+    notify(state, t('Free Espresso Bar for {n} weeks!', { n: ESPRESSO_WEEKS }), 'good');
   }
   state.adRewards = { ...state.adRewards, [id]: state.week };
   return null;
@@ -113,13 +115,13 @@ export function canBailout(state: GameState): boolean {
 
 /** Rescues a bankrupt studio (call once the ad has been watched). Returns an error message, or null on success. */
 export function claimBailout(state: GameState): string | null {
-  if (!canBailout(state)) return state.bailoutUsed ? 'You have already had your bailout.' : 'The studio is not bankrupt.';
+  if (!canBailout(state)) return state.bailoutUsed ? t('You have already had your bailout.') : t('The studio is not bankrupt.');
   const cash = bailoutCash(state);
   state.cash += cash;
   state.debtStrikes = 0;
   state.over = null;
   state.bailoutUsed = true;
-  notify(state, `A bailout saved the studio: +$${cash.toLocaleString('en-US')}. There won't be another one!`, 'good');
+  notify(state, t("A bailout saved the studio: +{cash}. There won't be another one!", { cash: dollars(cash) }), 'good');
   return null;
 }
 
@@ -132,12 +134,12 @@ export function claimBailout(state: GameState): string | null {
  * the studio can't afford, and once per PITCH_COOLDOWN weeks (counted when a funded game starts).
  */
 export function pitchBlocker(state: GameState, spec: GameSpec): string | null {
-  if (state.over) return 'The game is over.';
-  if (state.activity) return 'Your team is busy.';
+  if (state.over) return t('The game is over.');
+  if (state.activity) return t('Your team is busy.');
   const due = gameCost(state, spec).total - backingFor(state, spec);
-  if (due <= Math.max(0, state.cash)) return 'You can afford this one.';
+  if (due <= Math.max(0, state.cash)) return t('You can afford this one.');
   const wait = rewardCooldown(state, 'pitch');
-  if (wait > 0) return `Investors will hear another pitch in ${wait} week${wait === 1 ? '' : 's'}.`;
+  if (wait > 0) return tp(wait, 'Investors will hear another pitch in {n} week.', 'Investors will hear another pitch in {n} weeks.');
   return null;
 }
 
@@ -161,11 +163,11 @@ export const PRESS_TOUR_BOOST = 0.25;
 
 /** Why a game can't get a press tour, or null if it can. One per game, while it's on sale. */
 export function pressTourBlocker(state: GameState, gameId: number): string | null {
-  if (state.over) return 'The game is over.';
+  if (state.over) return t('The game is over.');
   const g = state.released.find((x) => x.id === gameId);
-  if (!g) return 'Game not found.';
-  if (g.pressTour) return 'This game already had its press tour.';
-  if (g.weeksOnMarket >= SALES_WEEKS) return 'This game is no longer on sale.';
+  if (!g) return t('Game not found.');
+  if (g.pressTour) return t('This game already had its press tour.');
+  if (g.weeksOnMarket >= SALES_WEEKS) return t('This game is no longer on sale.');
   return null;
 }
 
@@ -183,6 +185,6 @@ export function claimPressTour(state: GameState, gameId: number): string | null 
   const copies = pressTourCopies(state, gameId);
   g.targetUnits += copies;
   g.pressTour = true;
-  notify(state, `${g.name} went on a press tour: about ${copies.toLocaleString('en-US')} more copies to sell.`, 'good');
+  notify(state, t('{game} went on a press tour: about {n} more copies to sell.', { game: g.name, n: fmtNum(copies) }), 'good');
   return null;
 }
