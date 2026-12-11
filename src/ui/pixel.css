@@ -407,3 +407,45 @@
   border-radius: 0;
   box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--ink);
 }
+
+/* Running boost chips (☕ 3w, 🍕 3w, 🐈 Jin 1w): style.css paints them cream and lets the text
+   inherit, which is near-white in dark mode. Give them a theme well with theme text instead. */
+:root[data-theme] .boost-chip {
+  border: 0;
+  border-radius: 0;
+  background: var(--well);
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--line);
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 12px;
+  padding: 4px 8px;
+  margin: 2px;
+}
+
+/* Other light fills from style.css whose text inherits the theme colour. */
+:root[data-theme] .polish-mode {
+  color: var(--text);
+}
+
+:root[data-theme] .polish-mode.on {
+  background: var(--pick);
+  box-shadow: var(--pop), inset 0 0 0 2px var(--good);
+}
+
+:root[data-theme='dark'] .list .notice.good {
+  background: #23402f;
+}
+
+:root[data-theme='dark'] .list .notice.bad {
+  background: #4a2a2a;
+}
+
+/* The coach is a paper sticky note in both modes, so it keeps dark ink. */
+:root[data-theme='dark'] .coach {
+  color: #2b2622;
+}
+
+:root[data-theme='dark'] .coach-skip {
+  color: #74675a;
+}
