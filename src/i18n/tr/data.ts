@@ -47,7 +47,7 @@ export const data: Record<string, string> = {
   Dinosaurs: 'Dinozorlar',
   'City Building': 'Şehir Kurma',
   Cooking: 'Yemek',
-  Superheroes: 'Süper Kahramanlar',
+  Superheroes: 'Süper Güç',
   Cyberpunk: 'Siberpunk',
   Romance: 'Romantik',
   'Post-Apocalyptic': 'Kıyamet Sonrası',
