@@ -86,8 +86,12 @@ android {
     buildTypes {
         release {
             signingConfig keystorePath ? signingConfigs.release : signingConfigs.debug
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 shrinks, optimizes and obfuscates the Java/Kotlin code, and drops unused resources.
+            // Capacitor and the plugin libraries bring their own keep rules; ours are in proguard-rules.pro.
+            // The R8 mapping file goes inside the AAB, so Play Console deobfuscates crash reports by itself.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

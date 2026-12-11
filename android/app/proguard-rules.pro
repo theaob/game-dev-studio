@@ -1,21 +1,28 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# R8 keep rules for the release build (minifyEnabled true in build.gradle).
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Most rules come from the libraries themselves (consumer rules): Capacitor keeps every
+# Plugin subclass and its @PluginMethod methods (plugins are loaded by class name from
+# capacitor.plugins.json and called by reflection), and AdMob, Play Billing and Play Games
+# ship their own. The rules below cover the app's own code and are a safety net.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep line numbers so crash reports in Play Console point at the right line once deobfuscated.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Capacitor reads plugin names and method types from annotations at runtime.
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# The app's own Capacitor plugin (Google Play Games), registered in MainActivity.
+-keep class io.github.theaob.gamedevstudio.PlayGamesPlugin { *; }
+
+# Capacitor's bridge: the WebView calls into it through @JavascriptInterface methods.
+-keep class com.getcapacitor.** { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Plugin libraries bundled through capacitor.build.gradle. Their classes are looked up by name
+# from capacitor.plugins.json, so keep them whole rather than rely on each library's rules.
+-keep class com.getcapacitor.community.admob.** { *; }
+-keep class com.capacitorjs.plugins.** { *; }
+-keep class ee.forgr.nativepurchases.** { *; }

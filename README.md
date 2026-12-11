@@ -129,6 +129,7 @@ The game is wrapped as a native Android app with [Capacitor](https://capacitorjs
 - The **AAB is for Google Play**. It is only Play-ready when it's signed with your own upload key (see Signing below). Without the key it's named `…-debug-signed.aab`, and Play will reject it.
 - On `main`, `v*` tags and manual runs, the APK is pushed to itch.io on the `android` channel, so it shows up as an Android download on the game page.
 - Pull requests build the same APK for testing and never deploy.
+- Release builds are **shrunk and obfuscated with R8** (`minifyEnabled`, `shrinkResources`, keep rules in `android/app/proguard-rules.pro`). R8's mapping file is inside the AAB, so Play Console deobfuscates crash reports by itself; a copy is saved as the `android-mapping` artifact. A new Capacitor plugin that's loaded by reflection may need a `-keep` line there.
 - `versionCode` is the run number, so every build installs as an update. `versionName` matches the web version.
 
 **Signing.** Android only installs updates signed with the same key as the installed version.

@@ -239,12 +239,16 @@ jobs:
           fi
           cp "$src" "aab/$name"
           ls -la aab
+          # Play Console reads R8's mapping from inside the bundle to deobfuscate crash reports.
+          unzip -l "$src" | grep -q 'BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map' \
+            || { echo "::error::The AAB has no R8 mapping file; Play Console couldn't deobfuscate crashes"; exit 1; }
           {
             echo "### Android App Bundle 📦"
             echo ""
             echo "- File: \`$name\` (artifact \`android-aab\`)"
             echo "- versionCode $GITHUB_RUN_NUMBER, versionName \`$VERSION\`"
             echo "- $note"
+            echo "- R8 mapping (deobfuscation file) is included in the bundle."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
@@ -252,6 +256,16 @@ jobs:
           name: android-aab
           path: aab
           retention-days: 30
+
+      # R8's mapping file turns obfuscated stack traces back into real class and method names.
+      # It is already inside the AAB (Play Console reads it from there); this copy is for the
+      # itch.io APK and for uploading by hand under App bundle explorer → Downloads if ever needed.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-mapping
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          retention-days: 90
 
   deploy-android:
     name: Push APK to itch.io
