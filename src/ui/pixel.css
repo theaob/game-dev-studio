@@ -470,3 +470,22 @@
 :root[data-theme='dark'] .coach-skip {
   color: #74675a;
 }
+
+/* Keynote and Game of the Year titles: style.css fills them with a gradient clipped to the text,
+   and the pixel heading shadow then paints over the see-through letters and breaks them up.
+   Use a solid fill with a hard drop shadow instead, in both modes (the stage is always dark). */
+:root[data-theme] #sheet-root:is([data-kind='keynote'], [data-kind='goty']) .kn-name {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #f6f1ff;
+  letter-spacing: 0.02em;
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.15;
+  text-shadow: 3px 3px 0 #000;
+}
+
+:root[data-theme] #sheet-root[data-kind='goty'] .kn-name {
+  color: #ffd25c;
+}
