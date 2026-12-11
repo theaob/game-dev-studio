@@ -790,12 +790,12 @@ function staffRow(state: GameState, s: Staff): string {
       <div class="sub">${s.founder ? `Founder · ${money(staffSalary(state, s))}/mo` : `${money(s.salary)}/mo`} · speed ${s.speed.toFixed(1)}x</div>
       ${skillBars(s)}
       <div class="btn-row" style="margin-top:10px">
-        <button class="btn small ghost" data-action="train" data-arg="${s.id}:design" ${s.design >= 10 || state.rp < d.rp || state.cash < d.cash ? 'disabled' : ''}>📘 Design · ${d.rp} RP</button>
-        <button class="btn small ghost" data-action="train" data-arg="${s.id}:tech" ${s.tech >= 10 || state.rp < t.rp || state.cash < t.cash ? 'disabled' : ''}>🔧 Tech · ${t.rp} RP</button>
+        <button class="btn small ghost train-btn" data-action="train" data-arg="${s.id}:design" ${s.design >= 10 || state.rp < d.rp || state.cash < d.cash ? 'disabled' : ''}><span>📘 Design</span><small>${d.rp} RP</small></button>
+        <button class="btn small ghost train-btn" data-action="train" data-arg="${s.id}:tech" ${s.tech >= 10 || state.rp < t.rp || state.cash < t.cash ? 'disabled' : ''}><span>🔧 Tech</span><small>${t.rp} RP</small></button>
       </div>
       <div class="sub" style="margin-top:4px">Training also costs ${money(d.cash)}.</div>
     </div>
-    ${s.founder ? '' : `<button class="btn small danger" data-action="fire" data-arg="${s.id}" aria-label="Let ${esc(s.name)} go">✕</button>`}
+    ${s.founder ? '<span class="fire-spacer" aria-hidden="true"></span>' : `<button class="btn small danger fire-btn" data-action="fire" data-arg="${s.id}" aria-label="Let ${esc(s.name)} go">✕</button>`}
   </div>`;
 }
 

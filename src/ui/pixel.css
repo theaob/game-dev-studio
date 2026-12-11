@@ -397,6 +397,38 @@
   padding-right: 10px;
 }
 
+/* Training buttons: skill on top, RP cost below, so both fit a phone-width card. */
+:root[data-theme] .btn.train-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 50px;
+  padding: 6px 6px 9px;
+  white-space: nowrap;
+}
+
+:root[data-theme] .btn.train-btn small {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Every staff card keeps the same column for the ✕ button (the founder's is an
+   empty spacer), so training buttons are the same size on every card. */
+:root[data-theme] :is(.btn.fire-btn, .fire-spacer) {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: var(--px);
+}
+
+:root[data-theme] .btn.fire-btn {
+  font-family: inherit;
+  font-size: 20px;
+}
+
 /* Goal swap: the ↻ glyph falls back to a tiny system font at 11px, so draw a
    pixel refresh icon instead (8×8 grid at 3px a cell, tinted by currentColor). */
 :root[data-theme] .btn.goal-swap {
