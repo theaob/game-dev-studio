@@ -941,7 +941,7 @@ function goalsSheet(state: GameState): string {
           <span class="goal-meta"><span class="tag good">${esc(rewardText(g.reward))}</span>${time}</span>
           ${p.target > 1 ? `<span class="bar goal-bar"><i style="width:${pct}%"></i></span>${counted}` : ''}
         </span>
-        <button class="btn small ghost" data-action="goal-swap" data-arg="${g.id}" ${wait ? 'disabled' : ''} aria-label="Swap this goal" title="Swap for a different goal">↻</button>
+        <button class="btn small ghost goal-swap" data-action="goal-swap" data-arg="${g.id}" ${wait ? 'disabled' : ''} aria-label="Swap this goal" title="Swap for a different goal">↻</button>
       </div>`;
     })
     .join('');
