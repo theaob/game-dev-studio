@@ -20,8 +20,12 @@
   --bad: #d1392b;
   --pop: 0 3px 0 var(--ink);
   --radius: 16px;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* System bar / notch insets. On Android (edge-to-edge since Android 15) Capacitor's
+     SystemBars plugin injects --safe-area-inset-*; browsers and iOS give env(). */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
   color-scheme: light;
 }
 
@@ -72,6 +76,8 @@ button {
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   display: flex;
   flex-direction: column;
 }
@@ -1329,6 +1335,8 @@ nav.tabs .dot {
 .overlay {
   position: fixed;
   inset: 0;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   background: rgba(43, 38, 34, 0.45);
   z-index: 50;
   display: flex;
