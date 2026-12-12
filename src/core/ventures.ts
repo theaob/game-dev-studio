@@ -1,3 +1,4 @@
+import { dollars, fmtNum, localize, t } from '../i18n';
 /**
  * Late-game spending for a studio that has outgrown the Store: big investments
  * that help forever, and buying rival studios. Both open up once the studio has
@@ -32,6 +33,7 @@ export const VENTURES: Venture[] = [
   { id: 'esports', name: 'Esports League', icon: '🏟️', desc: 'Stadium tournaments for your games: 15% more fans from every copy sold.', price: 6_000_000, fromYear: 2005 },
   { id: 'publishing', name: 'Worldwide Publishing', icon: '🌍', desc: 'Your own offices on every continent: every new release sells 10% more copies.', price: 10_000_000 },
 ];
+localize(VENTURES, ['name', 'desc']);
 
 /** What the ventures give when owned. */
 export const MOCAP_HYPE = 1.25;
@@ -84,11 +86,11 @@ function campusBlocker(state: GameState): string | null {
 /** Why a venture can't be bought right now, or null if it can. */
 export function ventureBlocker(state: GameState, id: VentureId): string | null {
   const v = ventureById(id);
-  if (hasVenture(state, id)) return 'Already owned.';
+  if (hasVenture(state, id)) return t('Already owned.');
   const campus = campusBlocker(state);
   if (campus) return campus;
-  if (v.fromYear && yearOf(state.week) < v.fromYear) return `Available from ${v.fromYear}.`;
-  if (venturePrice(state, id) > state.cash) return 'Not enough cash.';
+  if (v.fromYear && yearOf(state.week) < v.fromYear) return t('Available from {year}.', { year: v.fromYear });
+  if (venturePrice(state, id) > state.cash) return t('Not enough cash.');
   return null;
 }
 
@@ -98,7 +100,7 @@ export function buyVenture(state: GameState, id: VentureId): string | null {
   const v = ventureById(id);
   state.cash -= venturePrice(state, id);
   state.ventures = [...(state.ventures ?? []), id];
-  headline(state, v.icon, `${state.studioName} opens its own ${v.name}.`, 'good');
+  headline(state, v.icon, t('{studio} opens its own {name}.', { studio: state.studioName, name: v.name }), 'good');
   return null;
 }
 
@@ -136,12 +138,12 @@ export function acquisitionFans(state: GameState, name: string): number {
 }
 
 export function acquireBlocker(state: GameState, name: string): string | null {
-  if (!rivalByName(name)) return 'Unknown studio.';
-  if (state.acquired?.includes(name)) return 'Already yours.';
+  if (!rivalByName(name)) return t('Unknown studio.');
+  if (state.acquired?.includes(name)) return t('Already yours.');
   const campus = campusBlocker(state);
   if (campus) return campus;
-  if (!acquirableRivals(state).some((r) => r.name === name)) return 'Not open for business.';
-  if (acquisitionPrice(state, name) > state.cash) return 'Not enough cash.';
+  if (!acquirableRivals(state).some((r) => r.name === name)) return t('Not open for business.');
+  if (acquisitionPrice(state, name) > state.cash) return t('Not enough cash.');
   return null;
 }
 
@@ -156,7 +158,7 @@ export function acquireRival(state: GameState, name: string): string | null {
   state.acquired = [...(state.acquired ?? []), name];
   const star = rockstarCandidate(state);
   state.candidates.unshift(star);
-  headline(state, '🤝', `${state.studioName} buys ${name} for $${price.toLocaleString('en-US')}.`, 'good');
-  notify(state, `${name} is yours! +${fans.toLocaleString('en-US')} fans, +${ACQUIRE_RP} RP, and their star developer ${star.name} wants to join you (see the Team tab).`, 'good');
+  headline(state, '🤝', t('{studio} buys {rival} for {price}.', { studio: state.studioName, rival: name, price: dollars(price) }), 'good');
+  notify(state, t('{rival} is yours! +{fans} fans, +{rp} RP, and their star developer {name} wants to join you (see the Team tab).', { rival: name, fans: fmtNum(fans), rp: ACQUIRE_RP, name: star.name }), 'good');
   return null;
 }

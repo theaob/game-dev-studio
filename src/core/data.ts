@@ -1,4 +1,5 @@
 import type { GenreId, MarketingId, SizeId } from './types';
+import { localize } from '../i18n';
 
 // ---------------------------------------------------------------------------
 // Development areas: 3 phases x 3 areas. `designShare` is the fraction of
@@ -541,3 +542,16 @@ export const TOPIC_TITLE_WORDS: Record<string, string[]> = {
   romance: ['Heart', 'Sweetheart', 'Moonlit', 'Love Letter', 'Blossom', 'Starry Night'],
   apocalypse: ['Wasteland', 'Ashen', 'Ruins', 'Last Light', 'Dust', 'Aftermath'],
 };
+
+// Names and descriptions follow the player's language (see i18n); ids stay in English.
+localize(PHASES, ['name']);
+localize(AREAS, ['name']);
+localize(GENRES, ['name']);
+localize(TOPICS, ['name']);
+localize(PLATFORMS, ['kind', 'tagline']);
+localize(HARDWARE_NEWS, ['text']);
+localize(SIZES, ['name']);
+localize(MARKETING, ['name']);
+localize(RESEARCH, ['name', 'desc']);
+localize(OFFICES, ['name']);
+localize(STORE, ['name', 'desc']);

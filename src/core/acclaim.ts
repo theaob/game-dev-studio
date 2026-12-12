@@ -5,6 +5,7 @@
  * game, and a sequel to an awarded game starts development already hyped.
  */
 import { WEEKS_PER_YEAR } from './time';
+import { localize } from '../i18n';
 import type { ReleasedGame } from './types';
 
 export type AcclaimId = 'choice' | 'masterpiece';
@@ -22,6 +23,7 @@ export const ACCLAIMS: Acclaim[] = [
   { id: 'masterpiece', name: 'Masterpiece', icon: '👑', minScore: 9.5 },
   { id: 'choice', name: "Critics' Choice", icon: '🏅', minScore: 9 },
 ];
+localize(ACCLAIMS, ['name']);
 
 /** The recognition a score earns, if any. */
 export function acclaimFor(score: number): Acclaim | undefined {

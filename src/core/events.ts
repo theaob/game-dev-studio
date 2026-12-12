@@ -15,6 +15,7 @@ import { SALES_WEEKS, monthlyCosts, notify, staffWeeklyPoints } from './sim';
 import { ventureHypeMult } from './ventures';
 import { WEEKS_PER_YEAR, yearOf } from './time';
 import type { GameProject, GameState, ReleasedGame, Staff } from './types';
+import { dollars, fmtNum, localize, t } from '../i18n';
 
 export type DecisionId = 'crunch' | 'poach' | 'publisher' | 'leak' | 'launch_bug' | 'cover' | 'streamer' | 'charity';
 
@@ -68,8 +69,8 @@ export const COUNTER_OFFER_RAISE = 1.25;
 /** Years before a rival tries to hire the same person again. */
 export const POACH_GAP_YEARS = 5;
 
-const n = (v: number) => Math.round(v).toLocaleString('en-US');
-const usd = (v: number) => `$${n(v)}`;
+const n = (v: number) => fmtNum(Math.round(v));
+const usd = (v: number) => dollars(v);
 
 function remaining(g: ReleasedGame): number {
   return Math.max(0, g.targetUnits - g.unitsSold);
@@ -97,11 +98,11 @@ export const DECISIONS: DecisionDef[] = [
     id: 'crunch',
     icon: '🌙',
     title: 'Crunch time?',
-    text: (c) => `The team says ${c.project!.name} could use a push. They offer to work nights and weekends for two weeks.`,
+    text: (c) => t('The team says {game} could use a push. They offer to work nights and weekends for two weeks.', { game: c.project!.name }),
     choices: [
       {
         label: 'Crunch',
-        hint: () => 'Two extra weeks of points, more bugs, and some people may burn out and quit.',
+        hint: () => t('Two extra weeks of points, more bugs, and some people may burn out and quit.'),
         apply: (s, c) => {
           const p = c.project!;
           const pts = crunchPoints(s, p);
@@ -114,13 +115,13 @@ export const DECISIONS: DecisionDef[] = [
             s.staff = s.staff.filter((x) => x.id !== who.id);
             if (s.cat?.lap?.staffId === who.id) s.cat = { cooldown: 3 };
           }
-          return `+${n(pts.design)} design, +${n(pts.tech)} tech.${who ? ` ${who.name} burned out and quit.` : ' Everyone made it through.'}`;
+          return `${t('+{design} design, +{tech} tech.', { design: n(pts.design), tech: n(pts.tech) })} ${who ? t('{name} burned out and quit.', { name: who.name }) : t('Everyone made it through.')}`;
         },
       },
       {
         label: 'Go home on time',
-        hint: () => 'Nothing changes. The team is grateful.',
-        apply: () => 'The team went home on time.',
+        hint: () => t('Nothing changes. The team is grateful.'),
+        apply: () => t('The team went home on time.'),
       },
     ],
     botChoice: 1,
@@ -129,24 +130,24 @@ export const DECISIONS: DecisionDef[] = [
     id: 'poach',
     icon: '🕵️',
     title: 'A rival is hiring',
-    text: (c) => `${c.d.rival} offered ${c.staff!.name} a big job. They'll stay if you match it.`,
+    text: (c) => t("{rival} offered {name} a big job. They'll stay if you match it.", { rival: c.d.rival ?? '', name: c.staff!.name }),
     choices: [
       {
         label: 'Counter-offer',
-        hint: (c) => `Their salary goes up ${Math.round((COUNTER_OFFER_RAISE - 1) * 100)}%, to ${usd(c.staff!.salary * COUNTER_OFFER_RAISE)} a month.`,
+        hint: (c) => t('Their salary goes up {pct}%, to {salary} a month.', { pct: Math.round((COUNTER_OFFER_RAISE - 1) * 100), salary: usd(c.staff!.salary * COUNTER_OFFER_RAISE) }),
         apply: (s, c) => {
           c.staff!.salary = Math.round((c.staff!.salary * COUNTER_OFFER_RAISE) / 50) * 50;
           c.staff!.poachedWeek = s.week;
-          return `${c.staff!.name} is staying.`;
+          return t('{name} is staying.', { name: c.staff!.name });
         },
       },
       {
         label: 'Let them go',
-        hint: () => 'They leave for the rival studio.',
+        hint: () => t('They leave for the rival studio.'),
         apply: (s, c) => {
           s.staff = s.staff.filter((x) => x.id !== c.staff!.id);
           if (s.cat?.lap?.staffId === c.staff!.id) s.cat = { cooldown: 3 };
-          return `${c.staff!.name} left for ${c.d.rival}.`;
+          return t('{name} left for {rival}.', { name: c.staff!.name, rival: c.d.rival ?? '' });
         },
       },
     ],
@@ -156,11 +157,11 @@ export const DECISIONS: DecisionDef[] = [
     id: 'publisher',
     icon: '🤝',
     title: 'A publisher calls',
-    text: (c) => `A publisher likes the sound of ${c.project!.name}. They'll pay back everything you've spent on it so far if they can keep ${Math.round(PUBLISHER_CUT * 100)}% of its sales.`,
+    text: (c) => t("A publisher likes the sound of {game}. They'll pay back everything you've spent on it so far if they can keep {pct}% of its sales.", { game: c.project!.name, pct: Math.round(PUBLISHER_CUT * 100) }),
     choices: [
       {
         label: 'Take the deal',
-        hint: (c) => `+${usd(c.d.amount ?? 0)} now, ${Math.round(PUBLISHER_CUT * 100)}% of the game's sales go to the publisher.`,
+        hint: (c) => t("+{cash} now, {pct}% of the game's sales go to the publisher.", { cash: usd(c.d.amount ?? 0), pct: Math.round(PUBLISHER_CUT * 100) }),
         apply: (s, c) => {
           const p = c.project!;
           const amount = c.d.amount ?? 0;
@@ -172,13 +173,13 @@ export const DECISIONS: DecisionDef[] = [
             p.spend.budget -= budget;
             p.spend.marketing = Math.max(0, p.spend.marketing - (amount - budget));
           }
-          return `The publisher paid ${usd(amount)}.`;
+          return t('The publisher paid {cash}.', { cash: usd(amount) });
         },
       },
       {
         label: 'Self-publish',
-        hint: () => 'Keep every sale, and the risk.',
-        apply: (_s, c) => `${c.project!.name} stays all yours.`,
+        hint: () => t('Keep every sale, and the risk.'),
+        apply: (_s, c) => t('{game} stays all yours.', { game: c.project!.name }),
       },
     ],
     botChoice: 1,
@@ -187,25 +188,25 @@ export const DECISIONS: DecisionDef[] = [
     id: 'leak',
     icon: '💾',
     title: 'A build leaked',
-    text: (c) => `An early build of ${c.project!.name} is all over the internet.`,
+    text: (c) => t('An early build of {game} is all over the internet.', { game: c.project!.name }),
     choices: [
       {
         label: 'Call it a demo',
-        hint: () => 'Usually builds hype. Sometimes players hate what they see.',
+        hint: () => t('Usually builds hype. Sometimes players hate what they see.'),
         apply: (s, c) => {
           const p = c.project!;
           const before = p.hype ?? 0;
           const good = random(s) < 0.75;
           p.hype = Math.max(0, Math.min(MAX_HYPE, before + (good ? 15 * ventureHypeMult(s) : -10)));
-          return good ? `Players loved the demo: +${Math.round(p.hype - before)} hype.` : `Players hated the unfinished build: ${Math.round(p.hype - before)} hype.`;
+          return good ? t('Players loved the demo: +{hype} hype.', { hype: Math.round(p.hype - before) }) : t('Players hated the unfinished build: {hype} hype.', { hype: Math.round(p.hype - before) });
         },
       },
       {
         label: 'Send the lawyers',
-        hint: (c) => `Costs ${usd(c.d.amount ?? 0)}. Nothing else changes.`,
+        hint: (c) => t('Costs {cash}. Nothing else changes.', { cash: usd(c.d.amount ?? 0) }),
         apply: (s, c) => {
           s.cash -= c.d.amount ?? 0;
-          return 'The leak is gone.';
+          return t('The leak is gone.');
         },
       },
     ],
@@ -215,27 +216,27 @@ export const DECISIONS: DecisionDef[] = [
     id: 'launch_bug',
     icon: '🐛',
     title: 'Game-breaking bug',
-    text: (c) => `Players found a bug in ${c.game!.name} that wipes their save files.`,
+    text: (c) => t('Players found a bug in {game} that wipes their save files.', { game: c.game!.name }),
     choices: [
       {
         label: 'Patch it',
-        hint: (c) => `Costs ${usd(c.d.amount ?? 0)} in overtime.`,
+        hint: (c) => t('Costs {cash} in overtime.', { cash: usd(c.d.amount ?? 0) }),
         apply: (s, c) => {
           s.cash -= c.d.amount ?? 0;
           const g = c.game!;
           if (g.spend) g.spend.team += c.d.amount ?? 0;
-          return `${g.name} is patched. Players noticed.`;
+          return t('{game} is patched. Players noticed.', { game: g.name });
         },
       },
       {
         label: 'Leave it',
-        hint: () => 'A quarter fewer of the copies it has left to sell, and some fans leave.',
+        hint: () => t('A quarter fewer of the copies it has left to sell, and some fans leave.'),
         apply: (s, c) => {
           const g = c.game!;
           g.targetUnits -= Math.round(remaining(g) * 0.25);
           const lost = Math.round(s.fans * 0.01);
           s.fans = Math.max(0, s.fans - lost);
-          return `Word got around: fewer sales of ${g.name}${lost ? ` and ${n(lost)} fans lost` : ''}.`;
+          return lost ? t('Word got around: fewer sales of {game} and {fans} fans lost.', { game: g.name, fans: n(lost) }) : t('Word got around: fewer sales of {game}.', { game: g.name });
         },
       },
     ],
@@ -245,11 +246,11 @@ export const DECISIONS: DecisionDef[] = [
     id: 'cover',
     icon: '📰',
     title: 'Cover story',
-    text: (c) => `Game Weekly wants ${c.game!.name} on its cover, with a photo shoot at the studio.`,
+    text: (c) => t('Game Weekly wants {game} on its cover, with a photo shoot at the studio.', { game: c.game!.name }),
     choices: [
       {
         label: 'Do the shoot',
-        hint: (c) => `Costs ${usd(c.d.amount ?? 0)}. More sales and new fans.`,
+        hint: (c) => t('Costs {cash}. More sales and new fans.', { cash: usd(c.d.amount ?? 0) }),
         apply: (s, c) => {
           const g = c.game!;
           s.cash -= c.d.amount ?? 0;
@@ -258,13 +259,13 @@ export const DECISIONS: DecisionDef[] = [
           const fans = Math.max(100, Math.round(s.fans * 0.01));
           s.fans += fans;
           g.fansGained += fans;
-          return `${g.name} made the cover: +${n(fans)} fans.`;
+          return t('{game} made the cover: +{fans} fans.', { game: g.name, fans: n(fans) });
         },
       },
       {
         label: 'Too busy',
-        hint: () => 'Nothing changes.',
-        apply: () => 'Maybe next time.',
+        hint: () => t('Nothing changes.'),
+        apply: () => t('Maybe next time.'),
       },
     ],
     botChoice: 0,
@@ -273,15 +274,15 @@ export const DECISIONS: DecisionDef[] = [
     id: 'streamer',
     icon: '🎥',
     title: 'A streamer went viral',
-    text: (c) => `A famous streamer played ${c.game!.name} for eight hours straight. Millions watched.`,
+    text: (c) => t('A famous streamer played {game} for eight hours straight. Millions watched.', { game: c.game!.name }),
     choices: [
       {
         label: 'Amazing!',
-        hint: () => 'Many more copies of what it has left to sell.',
+        hint: () => t('Many more copies of what it has left to sell.'),
         apply: (_s, c) => {
           const g = c.game!;
           g.targetUnits += Math.round(remaining(g) * 0.15);
-          return `${g.name} is flying off the shelves.`;
+          return t('{game} is flying off the shelves.', { game: g.name });
         },
       },
     ],
@@ -291,27 +292,33 @@ export const DECISIONS: DecisionDef[] = [
     id: 'charity',
     icon: '💝',
     title: 'Holiday charity bundle',
-    text: (c) => `A holiday charity bundle asks to include ${c.game!.name}. All the money goes to a children's hospital.`,
+    text: (c) => t("A holiday charity bundle asks to include {game}. All the money goes to a children's hospital.", { game: c.game!.name }),
     choices: [
       {
         label: 'Donate it',
-        hint: () => 'No money for you, but players love it.',
+        hint: () => t('No money for you, but players love it.'),
         apply: (s, c) => {
           const fans = Math.max(50, Math.round(s.fans * 0.005));
           s.fans += fans;
           c.game!.fansGained += fans;
-          return `Players loved it: +${n(fans)} fans.`;
+          return t('Players loved it: +{fans} fans.', { fans: n(fans) });
         },
       },
       {
         label: 'Not this time',
-        hint: () => 'Nothing changes.',
-        apply: () => 'Maybe next time.',
+        hint: () => t('Nothing changes.'),
+        apply: () => t('Maybe next time.'),
       },
     ],
     botChoice: 0,
   },
 ];
+
+localize(DECISIONS, ['title']);
+localize(
+  DECISIONS.flatMap((d) => d.choices),
+  ['label'],
+);
 
 export function decisionById(id: string): DecisionDef {
   const d = DECISIONS.find((x) => x.id === id);
@@ -397,12 +404,12 @@ export function rollDecision(s: GameState): PendingDecision | null {
 /** The player picks a choice for the pending decision. Returns what happened, or an error. */
 export function resolveDecision(s: GameState, choice: number): { ok: true; text: string } | { ok: false; error: string } {
   const d = s.decision;
-  if (!d) return { ok: false, error: 'Nothing to decide.' };
+  if (!d) return { ok: false, error: t('Nothing to decide.') };
   const def = decisionById(d.id);
   const ch = def.choices[choice];
-  if (!ch) return { ok: false, error: 'Pick one of the options.' };
+  if (!ch) return { ok: false, error: t('Pick one of the options.') };
   delete s.decision;
-  if (!decisionValid(s, d)) return { ok: true, text: 'Never mind, it sorted itself out.' };
+  if (!decisionValid(s, d)) return { ok: true, text: t('Never mind, it sorted itself out.') };
   const text = ch.apply(s, decisionContext(s, d));
   notify(s, `${def.icon} ${def.title}: ${text}`, 'info');
   return { ok: true, text };

@@ -1,3 +1,4 @@
+import { LOCALIZED, dollars, fmtNum, lower, score1, t, tp } from '../i18n';
 import {
   AREAS,
   FIRST_NAMES,
@@ -105,10 +106,10 @@ export function createGame(studioName: string, seed = Date.now()): GameState {
     over: null,
     engines: [],
   };
-  state.staff.push({ id: state.nextId++, name: 'You', design: 3, tech: 3, speed: 1, salary: 0, founder: true, hiredWeek: 0 });
+  state.staff.push({ id: state.nextId++, name: t('You'), design: 3, tech: 3, speed: 1, salary: 0, founder: true, hiredWeek: 0 });
   refreshContracts(state);
   refreshCandidates(state);
-  notify(state, `${state.studioName} opens its doors in a humble garage. Time to make some games!`, 'good');
+  notify(state, t('{studio} opens its doors in a humble garage. Time to make some games!', { studio: state.studioName }), 'good');
   newTrend(state);
   return state;
 }
@@ -212,13 +213,13 @@ export function storePrice(state: GameState, id: StoreItemId): number {
 /** Why an item can't be bought right now, or null if it can. */
 export function storeBlocker(state: GameState, id: StoreItemId): string | null {
   const item = storeItemById(id);
-  if (item.kind === 'upgrade' && hasUpgrade(state, id)) return 'Already owned.';
+  if (item.kind === 'upgrade' && hasUpgrade(state, id)) return t('Already owned.');
   if (id === 'bugbash') {
     const p = state.activity;
-    if (!p || p.kind !== 'game') return 'Only while making a game.';
-    if (p.bugs <= 0) return 'No bugs to fix.';
+    if (!p || p.kind !== 'game') return t('Only while making a game.');
+    if (p.bugs <= 0) return t('No bugs to fix.');
   }
-  if (storePrice(state, id) > state.cash) return 'Not enough cash.';
+  if (storePrice(state, id) > state.cash) return t('Not enough cash.');
   return null;
 }
 
@@ -265,9 +266,9 @@ export function catLapStaff(state: GameState): Staff | undefined {
 /** The player puts the cat on someone's lap. Returns an error message, or null on success. */
 export function placeCatOnLap(state: GameState, staffId: number): string | null {
   const s = state.staff.find((x) => x.id === staffId);
-  if (!s) return 'Staff member not found.';
+  if (!s) return t('Staff member not found.');
   if (state.cat?.lap?.staffId === staffId) return null;
-  if ((state.cat?.cooldown ?? 0) > 0) return 'The cat wants some alone time.';
+  if ((state.cat?.cooldown ?? 0) > 0) return t('The cat wants some alone time.');
   state.cat = { lap: { staffId, weeks: CAT_PLACED_WEEKS } };
   return null;
 }
@@ -342,24 +343,24 @@ export function salaryFor(state: GameState, design: number, tech: number): numbe
 // ---------------------------------------------------------------------------
 
 export function validateGame(state: GameState, spec: GameSpec): string | null {
-  if (state.over) return 'The game is over.';
-  if (state.activity) return 'Your team is busy.';
-  if (!spec.name.trim()) return 'Give your game a name.';
-  if (!state.topics.includes(spec.topic)) return 'Topic not researched.';
-  if (!availableGenres(state).some((g) => g.id === spec.genre)) return GENRES.some((g) => g.id === spec.genre) ? 'Genre not researched.' : 'Pick a genre.';
+  if (state.over) return t('The game is over.');
+  if (state.activity) return t('Your team is busy.');
+  if (!spec.name.trim()) return t('Give your game a name.');
+  if (!state.topics.includes(spec.topic)) return t('Topic not researched.');
+  if (!availableGenres(state).some((g) => g.id === spec.genre)) return GENRES.some((g) => g.id === spec.genre) ? t('Genre not researched.') : t('Pick a genre.');
   const platform = PLATFORMS.find((p) => p.id === spec.platform);
-  if (!platform || !isPlatformAvailable(platform, yearFraction(marketWeek(state.week)))) return 'Platform not available.';
-  if (!availableSizes(state).some((s) => s.id === spec.size)) return 'Game size not researched.';
-  if (!availableMarketing(state).some((m) => m.id === spec.marketing)) return 'Marketing not available.';
-  if (spec.engine !== undefined && !engineById(state, spec.engine)) return 'That engine could not be found.';
+  if (!platform || !isPlatformAvailable(platform, yearFraction(marketWeek(state.week)))) return t('Platform not available.');
+  if (!availableSizes(state).some((s) => s.id === spec.size)) return t('Game size not researched.');
+  if (!availableMarketing(state).some((m) => m.id === spec.marketing)) return t('Marketing not available.');
+  if (spec.engine !== undefined && !engineById(state, spec.engine)) return t('That engine could not be found.');
   if (spec.sequelOf !== undefined) {
     const original = state.released.find((g) => g.id === spec.sequelOf);
-    if (!original) return 'The original game could not be found.';
-    if (hasSequel(state, original.id)) return `${original.name} already has a sequel.`;
-    if (original.topic !== spec.topic || original.genre !== spec.genre) return "A sequel keeps the original's topic and genre.";
+    if (!original) return t('The original game could not be found.');
+    if (hasSequel(state, original.id)) return t('{game} already has a sequel.', { game: original.name });
+    if (original.topic !== spec.topic || original.genre !== spec.genre) return t("A sequel keeps the original's topic and genre.");
   }
   const cost = gameCost(state, spec).total - backingFor(state, spec);
-  if (cost > Math.max(0, state.cash)) return `You need $${cost.toLocaleString('en-US')} to start this project.`;
+  if (cost > Math.max(0, state.cash)) return t('You need {cost} to start this project.', { cost: dollars(cost) });
   return null;
 }
 
@@ -379,18 +380,18 @@ export function startGame(state: GameState, spec: GameSpec, firstFocus: number[]
   state.cash -= cost.total - backed;
   if (backed > 0) {
     state.adRewards = { ...state.adRewards, pitch: state.week };
-    notify(state, `Investors paid $${backed.toLocaleString('en-US')} of ${spec.name.trim()}'s upfront costs.`, 'good');
+    notify(state, t("Investors paid {cash} of {game}'s upfront costs.", { cash: dollars(backed), game: spec.name.trim() }), 'good');
   }
   if (cost.license > 0) {
     state.licenses.push(spec.platform);
-    notify(state, `Bought a ${platformById(spec.platform).name} dev kit license.`, 'info');
+    notify(state, t('Bought a {platform} dev kit license.', { platform: platformById(spec.platform).name }), 'info');
   }
   // A sequel to an award winner: players are waiting for it from day one.
   const original = spec.sequelOf !== undefined ? state.released.find((g) => g.id === spec.sequelOf) : undefined;
   const hype = original ? sequelHype(original, state.week) : 0;
   if (original && hype > 0) {
-    const waited = longAwaitedHype(original, state.week) > 0 ? ` They've waited ${Math.floor((state.week - original.releaseWeek) / WEEKS_PER_YEAR)} years.` : '';
-    notify(state, `Fans of ${original.name} can't wait for the sequel: +${hype} hype.${waited}`, 'good');
+    const waited = longAwaitedHype(original, state.week) > 0 ? ` ${t("They've waited {n} years.", { n: Math.floor((state.week - original.releaseWeek) / WEEKS_PER_YEAR) })}` : '';
+    notify(state, t("Fans of {game} can't wait for the sequel: +{hype} hype.", { game: original.name, hype }) + waited, 'good');
   }
   const { backing: _pledged, ...rest } = spec;
   const project: GameProject = {
@@ -420,17 +421,17 @@ export function startGame(state: GameState, spec: GameSpec, firstFocus: number[]
 /** Sets the focus for the phase that is waiting for input and resumes development. */
 export function setPhaseFocus(state: GameState, focus: number[]): string | null {
   const p = state.activity;
-  if (!p || p.kind !== 'game' || !p.awaitingFocus) return 'Nothing is waiting for focus.';
+  if (!p || p.kind !== 'game' || !p.awaitingFocus) return t('Nothing is waiting for focus.');
   p.focus[p.phase] = focus.slice();
   p.awaitingFocus = false;
   return null;
 }
 
 export function startContract(state: GameState, offerId: number): string | null {
-  if (state.over) return 'The game is over.';
-  if (state.activity) return 'Your team is busy.';
+  if (state.over) return t('The game is over.');
+  if (state.activity) return t('Your team is busy.');
   const offer = state.contractOffers.find((o) => o.id === offerId);
-  if (!offer) return 'That contract is gone.';
+  if (!offer) return t('That contract is gone.');
   state.contractOffers = state.contractOffers.filter((o) => o.id !== offerId);
   state.activity = { kind: 'contract', offer, weeksDone: 0 };
   return null;
@@ -445,19 +446,19 @@ export function researchCost(id: string): number {
 export function researchBlocker(state: GameState, id: string): string | null {
   const item = RESEARCH.find((r) => r.id === id);
   if (item) {
-    if (hasResearch(state, id)) return 'Already researched.';
+    if (hasResearch(state, id)) return t('Already researched.');
     if (item.requires && !hasResearch(state, item.requires)) {
-      return `Requires ${RESEARCH.find((r) => r.id === item.requires)!.name}.`;
+      return t('Requires {name}.', { name: RESEARCH.find((r) => r.id === item.requires)!.name });
     }
     if (item.minOffice !== undefined && state.officeLevel < item.minOffice) {
-      return `Requires a ${OFFICES[item.minOffice].name}.`;
+      return t('Requires a {office}.', { office: OFFICES[item.minOffice].name });
     }
-    if (item.fromYear && yearOf(state.week) < item.fromYear) return `Available from ${item.fromYear}.`;
+    if (item.fromYear && yearOf(state.week) < item.fromYear) return t('Available from {year}.', { year: item.fromYear });
   } else {
-    if (!TOPICS.some((t) => t.id === id)) return 'Unknown research.';
-    if (state.topics.includes(id)) return 'Already researched.';
+    if (!TOPICS.some((t) => t.id === id)) return t('Unknown research.');
+    if (state.topics.includes(id)) return t('Already researched.');
   }
-  if (state.rp < researchCost(id)) return 'Not enough research points.';
+  if (state.rp < researchCost(id)) return t('Not enough research points.');
   return null;
 }
 
@@ -472,28 +473,28 @@ export function doResearch(state: GameState, id: string): string | null {
     notify(
       state,
       genre
-        ? `New genre unlocked: ${genre.name}.`
+        ? t('New genre unlocked: {name}.', { name: genre.name })
         : isEngineFeature(id)
-          ? `New engine feature: ${item.name}. Build it into a custom engine to use it.`
-          : `Research complete: ${item.name}.`,
+          ? t('New engine feature: {name}. Build it into a custom engine to use it.', { name: item.name })
+          : t('Research complete: {name}.', { name: item.name }),
       'good',
     );
   } else {
     state.topics.push(id);
-    notify(state, `New topic unlocked: ${topicById(id).name}.`, 'good');
+    notify(state, t('New topic unlocked: {name}.', { name: topicById(id).name }), 'good');
   }
   return null;
 }
 
 export function hire(state: GameState, candidateId: number): string | null {
   const c = state.candidates.find((s) => s.id === candidateId);
-  if (!c) return 'Candidate not found.';
-  if (state.staff.length >= officeCapacity(state)) return 'Your office is full. Upgrade to hire more staff.';
-  if (state.cash < c.salary) return `Hiring costs a recruiting fee of one month's salary ($${c.salary.toLocaleString('en-US')}).`;
+  if (!c) return t('Candidate not found.');
+  if (state.staff.length >= officeCapacity(state)) return t('Your office is full. Upgrade to hire more staff.');
+  if (state.cash < c.salary) return t("Hiring costs a recruiting fee of one month's salary ({cash}).", { cash: dollars(c.salary) });
   state.cash -= c.salary;
   state.candidates = state.candidates.filter((s) => s.id !== candidateId);
   state.staff.push({ ...c, hiredWeek: state.week });
-  notify(state, `${c.name} joined the team!`, 'good');
+  notify(state, t('{name} joined the team!', { name: c.name }), 'good');
   return null;
 }
 
@@ -517,11 +518,11 @@ export function headhuntFee(state: GameState): number {
 
 /** Why the headhunter can't search now, or null. `free`: the fee is waived (a reward video), so cash doesn't matter. */
 export function headhuntBlocker(state: GameState, free = false): string | null {
-  if (state.over) return 'The game is over.';
-  if (state.headhunt) return 'The headhunter is already searching.';
-  if (state.candidates.some((c) => c.rockstar)) return 'Your rockstar applicant is still waiting for an answer.';
-  if (state.staff.length >= officeCapacity(state) && !OFFICES[state.officeLevel + 1]) return 'Your office is full, so a rockstar would have no desk.';
-  if (!free && state.cash < headhuntFee(state)) return `The headhunter charges $${headhuntFee(state).toLocaleString('en-US')}.`;
+  if (state.over) return t('The game is over.');
+  if (state.headhunt) return t('The headhunter is already searching.');
+  if (state.candidates.some((c) => c.rockstar)) return t('Your rockstar applicant is still waiting for an answer.');
+  if (state.staff.length >= officeCapacity(state) && !OFFICES[state.officeLevel + 1]) return t('Your office is full, so a rockstar would have no desk.');
+  if (!free && state.cash < headhuntFee(state)) return t('The headhunter charges {cash}.', { cash: dollars(headhuntFee(state)) });
   return null;
 }
 
@@ -531,7 +532,7 @@ export function startHeadhunt(state: GameState, free = false): string | null {
   if (err) return err;
   if (!free) state.cash -= headhuntFee(state);
   state.headhunt = { weeks: HEADHUNT_WEEKS };
-  notify(state, 'A headhunter is searching for a rockstar developer.', 'info');
+  notify(state, t('A headhunter is searching for a rockstar developer.'), 'info');
   return null;
 }
 
@@ -541,7 +542,7 @@ function tickHeadhunt(state: GameState) {
   delete state.headhunt;
   const c = rockstarCandidate(state);
   state.candidates.unshift(c);
-  notify(state, `The headhunter found a rockstar: ${c.name} wants to join! Check the Team tab.`, 'good');
+  notify(state, t('The headhunter found a rockstar: {name} wants to join! Check the Team tab.', { name: c.name }), 'good');
 }
 
 export function rockstarCandidate(state: GameState): Staff {
@@ -563,11 +564,11 @@ export function rockstarCandidate(state: GameState): Staff {
 
 export function fire(state: GameState, staffId: number): string | null {
   const s = state.staff.find((x) => x.id === staffId);
-  if (!s) return 'Staff member not found.';
-  if (s.founder) return "You can't fire yourself.";
+  if (!s) return t('Staff member not found.');
+  if (s.founder) return t("You can't fire yourself.");
   state.staff = state.staff.filter((x) => x.id !== staffId);
   if (state.cat?.lap?.staffId === staffId) state.cat = { cooldown: CAT_COOLDOWN_WEEKS };
-  notify(state, `${s.name} left the studio.`, 'info');
+  notify(state, t('{name} left the studio.', { name: s.name }), 'info');
   return null;
 }
 
@@ -582,11 +583,11 @@ export function trainingCost(state: GameState, s: Staff, skill: 'design' | 'tech
 /** Sends a staff member on a course: +0.5 to a skill. Uses research points and money. */
 export function train(state: GameState, staffId: number, skill: 'design' | 'tech'): string | null {
   const s = state.staff.find((x) => x.id === staffId);
-  if (!s) return 'Staff member not found.';
-  if (s[skill] >= 10) return 'Already at maximum skill.';
+  if (!s) return t('Staff member not found.');
+  if (s[skill] >= 10) return t('Already at maximum skill.');
   const cost = trainingCost(state, s, skill);
-  if (state.rp < cost.rp) return `Training needs ${cost.rp} RP.`;
-  if (state.cash < cost.cash) return `Training costs $${cost.cash.toLocaleString('en-US')}.`;
+  if (state.rp < cost.rp) return t('Training needs {n} RP.', { n: cost.rp });
+  if (state.cash < cost.cash) return t('Training costs {cash}.', { cash: dollars(cost.cash) });
   state.rp -= cost.rp;
   state.cash -= cost.cash;
   s[skill] = Math.min(10, Math.round((s[skill] + 0.5) * 10) / 10);
@@ -595,19 +596,19 @@ export function train(state: GameState, staffId: number, skill: 'design' | 'tech
 
 export function upgradeOffice(state: GameState): string | null {
   const next = OFFICES[state.officeLevel + 1];
-  if (!next) return 'You already have the biggest office.';
+  if (!next) return t('You already have the biggest office.');
   const cost = officeCost(state, state.officeLevel + 1);
-  if (state.cash < cost) return `Moving costs $${cost.toLocaleString('en-US')}.`;
+  if (state.cash < cost) return t('Moving costs {cash}.', { cash: dollars(cost) });
   state.cash -= cost;
   state.officeLevel++;
-  notify(state, `Moved into a ${next.name}! Room for ${next.capacity} people.`, 'good');
+  notify(state, t('Moved into a {office}! Room for {n} people.', { office: next.name, n: next.capacity }), 'good');
   return null;
 }
 
 /** Ends polishing and releases the game. */
 export function releaseGame(state: GameState): ReleaseReport | string {
   const p = state.activity;
-  if (!p || p.kind !== 'game' || p.phase < 3) return 'Nothing to release.';
+  if (!p || p.kind !== 'game' || p.phase < 3) return t('Nothing to release.');
 
   const ev = evaluate(state, p);
   const reviews = rollReviews(state, ev.score);
@@ -674,25 +675,28 @@ export function releaseGame(state: GameState): ReleaseReport | string {
   // Learning: knowledge about combos, area importance and balance.
   const insights: ReleaseReport['insights'] = [];
   const award = acclaimFor(score);
-  if (award) insights.push({ text: `${award.icon} ${award.name}! Critics are raving, and a sequel would start with fans already excited.`, kind: 'good' });
+  if (award) insights.push({ text: `${award.icon} ${t('{award}! Critics are raving, and a sequel would start with fans already excited.', { award: award.name })}`, kind: 'good' });
   const genre = genreById(p.genre);
   const topic = topicById(p.topic);
   const comboKey = `${p.topic}|${p.genre}`;
   const newPerfect = ev.fit === PERFECT_FIT && state.knowledge.combos[comboKey] !== PERFECT_FIT;
   state.knowledge.combos[comboKey] = ev.fit;
-  const fitText = [
-    `${topic.name} and ${genre.name} don't really go together.`,
-    `${topic.name} + ${genre.name} is an okay combination.`,
-    `${topic.name} + ${genre.name} is a good combination.`,
-    `${topic.name} + ${genre.name} is a great combination!`,
-    `${topic.name} + ${genre.name} is a perfect combination! Players couldn't imagine it any other way.`,
-  ][ev.fit];
+  const fitText = t(
+    [
+      "{topic} and {genre} don't really go together.",
+      '{topic} + {genre} is an okay combination.',
+      '{topic} + {genre} is a good combination.',
+      '{topic} + {genre} is a great combination!',
+      "{topic} + {genre} is a perfect combination! Players couldn't imagine it any other way.",
+    ][ev.fit],
+    { topic: topic.name, genre: genre.name },
+  );
   insights.push({ text: fitText, kind: ev.fit >= 2 ? 'good' : 'bad' });
   // Know-how: a hit counts towards the genre's and topic's next level.
   const before = { genre: genreLevel(state.released, p.genre), topic: topicLevel(state.released, p.topic) };
   const after = { genre: genreLevel([...state.released, game], p.genre), topic: topicLevel([...state.released, game], p.topic) };
-  if (after.genre > before.genre) insights.push({ text: `Your team's ${genre.name} know-how rose to level ${after.genre}.`, kind: 'good' });
-  if (after.topic > before.topic) insights.push({ text: `Your team's ${topic.name} know-how rose to level ${after.topic}.`, kind: 'good' });
+  if (after.genre > before.genre) insights.push({ text: t("Your team's {name} know-how rose to level {n}.", { name: genre.name, n: after.genre }), kind: 'good' });
+  if (after.topic > before.topic) insights.push({ text: t("Your team's {name} know-how rose to level {n}.", { name: topic.name, n: after.topic }), kind: 'good' });
 
   const known = (state.knowledge.areas[p.genre] ??= AREAS.map(() => false));
   const hidden = known.map((k, i) => (k ? -1 : i)).filter((i) => i >= 0);
@@ -700,49 +704,57 @@ export function releaseGame(state: GameState): ReleaseReport | string {
     const i = hidden.splice(int(state, 0, hidden.length - 1), 1)[0];
     known[i] = true;
     const imp = genre.importance[i];
-    const label = imp > 1 ? 'is important' : imp < 1 ? 'matters little' : 'is fairly standard';
-    insights.push({ text: `For ${genre.name} games, ${AREAS[i].name} ${label}.`, kind: 'info' });
+    const line = imp > 1 ? 'For {genre} games, {area} is important.' : imp < 1 ? 'For {genre} games, {area} matters little.' : 'For {genre} games, {area} is fairly standard.';
+    insights.push({ text: t(line, { genre: genre.name, area: AREAS[i].name }), kind: 'info' });
   }
   if (!state.knowledge.balance[p.genre]) {
     state.knowledge.balance[p.genre] = true;
   }
   const diff = ev.designShare - ev.designTarget;
-  const madeUp = ev.pointsRatio >= 1.2 ? ', but the sheer quality made up for a lot of it' : '';
-  if (diff > 0.08) insights.push({ text: `${genre.name} players wanted more technical polish (tech points)${madeUp}.`, kind: 'bad' });
-  else if (diff < -0.08) insights.push({ text: `${genre.name} players wanted more creative depth (design points)${madeUp}.`, kind: 'bad' });
-  else insights.push({ text: 'The design/tech balance felt just right.', kind: 'good' });
+  const madeUp = ev.pointsRatio >= 1.2;
+  if (diff > 0.08)
+    insights.push({
+      text: madeUp ? t('{genre} players wanted more technical polish (tech points), but the sheer quality made up for a lot of it.', { genre: genre.name }) : t('{genre} players wanted more technical polish (tech points).', { genre: genre.name }),
+      kind: 'bad',
+    });
+  else if (diff < -0.08)
+    insights.push({
+      text: madeUp ? t('{genre} players wanted more creative depth (design points), but the sheer quality made up for a lot of it.', { genre: genre.name }) : t('{genre} players wanted more creative depth (design points).', { genre: genre.name }),
+      kind: 'bad',
+    });
+  else insights.push({ text: t('The design/tech balance felt just right.'), kind: 'good' });
 
-  if (ev.align >= 0.7) insights.push({ text: 'Your focus during development was spot on.', kind: 'good' });
-  else if (ev.align < 0.4) insights.push({ text: 'The team spent time on the wrong things for this genre.', kind: 'bad' });
-  if (ev.bugRatio > BUGGY_RATIO) insights.push({ text: 'Reviewers complained about bugs. Polish longer next time.', kind: 'bad' });
+  if (ev.align >= 0.7) insights.push({ text: t('Your focus during development was spot on.'), kind: 'good' });
+  else if (ev.align < 0.4) insights.push({ text: t('The team spent time on the wrong things for this genre.'), kind: 'bad' });
+  if (ev.bugRatio > BUGGY_RATIO) insights.push({ text: t('Reviewers complained about bugs. Polish longer next time.'), kind: 'bad' });
   if (original) {
     const pct = Math.round((sequelMult - 1) * 100);
-    if (pct > 0) insights.push({ text: `Fans of ${original.name} lined up for the sequel: +${pct}% sales.`, kind: 'good' });
-    else if (pct < 0) insights.push({ text: `${original.name}'s reputation held the sequel back: ${pct}% sales.`, kind: 'bad' });
-    if (ev.repeatMult < 1) insights.push({ text: `It came out too soon after ${original.name}. Give a series time to breathe.`, kind: 'bad' });
-    if (score >= original.score + 0.5) insights.push({ text: `Reviewers say it's even better than ${original.name}!`, kind: 'good' });
-    else if (score <= original.score - 0.5) insights.push({ text: `Fans felt it didn't live up to ${original.name}.`, kind: 'bad' });
-    else insights.push({ text: `A worthy follow-up to ${original.name}.`, kind: 'info' });
+    if (pct > 0) insights.push({ text: t('Fans of {game} lined up for the sequel: +{pct}% sales.', { game: original.name, pct }), kind: 'good' });
+    else if (pct < 0) insights.push({ text: t("{game}'s reputation held the sequel back: {pct}% sales.", { game: original.name, pct }), kind: 'bad' });
+    if (ev.repeatMult < 1) insights.push({ text: t('It came out too soon after {game}. Give a series time to breathe.', { game: original.name }), kind: 'bad' });
+    if (score >= original.score + 0.5) insights.push({ text: t("Reviewers say it's even better than {game}!", { game: original.name }), kind: 'good' });
+    else if (score <= original.score - 0.5) insights.push({ text: t("Fans felt it didn't live up to {game}.", { game: original.name }), kind: 'bad' });
+    else insights.push({ text: t('A worthy follow-up to {game}.', { game: original.name }), kind: 'info' });
   } else if (ev.repeatMult < 1) {
-    insights.push({ text: 'Players feel they have seen this from you recently.', kind: 'bad' });
+    insights.push({ text: t('Players feel they have seen this from you recently.'), kind: 'bad' });
   }
-  if (ev.pointsRatio < 0.9 && state.released.length > 0) insights.push({ text: 'Fans expected a bigger step up from your previous work.', kind: 'bad' });
+  if (ev.pointsRatio < 0.9 && state.released.length > 0) insights.push({ text: t('Fans expected a bigger step up from your previous work.'), kind: 'bad' });
   if (hype >= 5) {
     const pct = Math.round((buzz.salesMult - 1) * 100);
-    if (pct > 0) insights.push({ text: `The hype paid off: +${pct}% launch sales.`, kind: 'good' });
+    if (pct > 0) insights.push({ text: t('The hype paid off: +{pct}% launch sales.', { pct }), kind: 'good' });
     else if (pct < 0) {
       const lost = Math.round(state.fans * (1 - buzz.fansMult) * 0.2);
       state.fans = Math.max(0, state.fans - lost);
-      insights.push({ text: `Backlash: players were promised more. ${pct}% sales${lost ? ` and ${lost.toLocaleString('en-US')} fans lost` : ''}.`, kind: 'bad' });
-    } else insights.push({ text: "The hype didn't move sales: the reviews were only average.", kind: 'info' });
+      insights.push({ text: lost ? t('Backlash: players were promised more. {pct}% sales and {fans} fans lost.', { pct, fans: fmtNum(lost) }) : t('Backlash: players were promised more. {pct}% sales.', { pct }), kind: 'bad' });
+    } else insights.push({ text: t("The hype didn't move sales: the reviews were only average."), kind: 'info' });
   }
-  if (trend > 1) insights.push({ text: `Riding this year's trend: +${Math.round((trend - 1) * 100)}% sales.`, kind: 'good' });
-  if (clash) insights.push({ text: `${clash.studio}'s ${clash.name} got there first: ${Math.round((clashMult - 1) * 100)}% sales.`, kind: 'bad' });
-  if (ev.staffMult < 1) insights.push({ text: `A ${size.name.toLowerCase()} game really needs a team of ${size.minStaff}+.`, kind: 'bad' });
-  if (discontinued) insights.push({ text: `The ${platform.name} was discontinued before launch, and its owners were already moving on.`, kind: 'bad' });
+  if (trend > 1) insights.push({ text: t("Riding this year's trend: +{pct}% sales.", { pct: Math.round((trend - 1) * 100) }), kind: 'good' });
+  if (clash) insights.push({ text: t("{studio}'s {game} got there first: {pct}% sales.", { studio: clash.studio, game: clash.name, pct: Math.round((clashMult - 1) * 100) }), kind: 'bad' });
+  if (ev.staffMult < 1) insights.push({ text: t('A {size} game really needs a team of {n}+.', { size: lower(size.name), n: size.minStaff }), kind: 'bad' });
+  if (discontinued) insights.push({ text: t('The {platform} was discontinued before launch, and its owners were already moving on.', { platform: platform.name }), kind: 'bad' });
   const pFit = platformFit(state, platform, p.genre);
-  if (pFit > 1.05) insights.push({ text: `${platform.name} owners love ${genre.name} games.`, kind: 'good' });
-  else if (pFit < 0.95) insights.push({ text: `${genre.name} games are a hard sell on ${platform.name}.`, kind: 'bad' });
+  if (pFit > 1.05) insights.push({ text: t('{platform} owners love {genre} games.', { platform: platform.name, genre: genre.name }), kind: 'good' });
+  else if (pFit < 0.95) insights.push({ text: t('{genre} games are a hard sell on {platform}.', { genre: genre.name, platform: platform.name }), kind: 'bad' });
 
   // Experience for the team.
   const sizeXp = { small: 1, medium: 1.6, large: 2.5 }[p.size];
@@ -761,9 +773,9 @@ export function releaseGame(state: GameState): ReleaseReport | string {
   state.released.push(game);
   for (const s of state.staff) s.zone = 0;
   state.activity = null;
-  notify(state, `${game.name} released to an average score of ${score.toFixed(1)}.`, score >= 7 ? 'good' : score < 5 ? 'bad' : 'info');
-  if (award) notify(state, `${award.icon} ${game.name} is a ${award.name}!`, 'good');
-  if (newPerfect) notify(state, `💞 Perfect combo discovered: ${topic.name} + ${genre.name}!`, 'good');
+  notify(state, t('{game} released to an average score of {score}.', { game: game.name, score: score1(score) }), score >= 7 ? 'good' : score < 5 ? 'bad' : 'info');
+  if (award) notify(state, `${award.icon} ${t('{game} is a {award}!', { game: game.name, award: award.name })}`, 'good');
+  if (newPerfect) notify(state, `💞 ${t('Perfect combo discovered: {topic} + {genre}!', { topic: topic.name, genre: genre.name })}`, 'good');
   return { game, insights, rpEarned };
 }
 
@@ -824,7 +836,7 @@ export function tick(state: GameState): SimEvent[] {
       state.cash += act.offer.pay;
       state.rp += act.offer.rp;
       state.activity = null;
-      notify(state, `Contract "${act.offer.title}" done: +$${act.offer.pay.toLocaleString('en-US')}, +${act.offer.rp} RP.`, 'good');
+      notify(state, t('Contract "{title}" done: +{cash}, +{rp} RP.', { title: act.offer.title, cash: dollars(act.offer.pay), rp: act.offer.rp }), 'good');
       events.push({ type: 'contractDone', offer: act.offer });
     }
   } else if (act?.kind === 'engine') {
@@ -847,7 +859,7 @@ export function tick(state: GameState): SimEvent[] {
 
   if (!state.over && !state.endless && state.week >= TOTAL_WEEKS) {
     state.over = 'retired';
-    notify(state, 'After 41 years, it is time to retire. What a journey!', 'good');
+    notify(state, t('After 41 years, it is time to retire. What a journey!'), 'good');
   }
 
   for (const n of state.notices.slice(state.notices.lastIndexOf(lastNotice) + 1)) events.push({ type: 'notice', notice: n });
@@ -860,18 +872,18 @@ export function tick(state: GameState): SimEvent[] {
  * the career is already in the records, and from here on it can only push them higher.
  */
 export function keepPlaying(state: GameState): string | null {
-  if (state.over !== 'retired' || state.endless) return 'Only a studio that just retired can keep playing.';
+  if (state.over !== 'retired' || state.endless) return t('Only a studio that just retired can keep playing.');
   state.over = null;
   state.endless = true;
-  notify(state, `${state.studioName} keeps going! No new platforms or research will arrive after ${END_YEAR}: from here on it's all about high scores. Retire from the menu whenever you like.`, 'good');
+  notify(state, t("{studio} keeps going! No new platforms or research will arrive after {year}: from here on it's all about high scores. Retire from the menu whenever you like.", { studio: state.studioName, year: END_YEAR }), 'good');
   return null;
 }
 
 /** Ends a career that kept playing past the last year. */
 export function retireForGood(state: GameState): string | null {
-  if (!state.endless || state.over) return 'The studio can only retire early once it has kept playing past the last year.';
+  if (!state.endless || state.over) return t('The studio can only retire early once it has kept playing past the last year.');
   state.over = 'retired';
-  notify(state, `${state.studioName} retires in ${formatShortDate(state.week)}. What a run!`, 'good');
+  notify(state, t('{studio} retires in {date}. What a run!', { studio: state.studioName, date: formatShortDate(state.week) }), 'good');
   return null;
 }
 
@@ -1052,15 +1064,15 @@ function reworkPoints(state: GameState, p: GameProject, events: SimEvent[]) {
   events.push({ type: 'points', design: need.to === 'design' ? added : -taken, tech: need.to === 'tech' ? added : -taken, bugs });
   if (!reworkNeed(p)) {
     p.polishMode = 'bugs';
-    notify(state, `${p.name} now has the ${genreById(p.genre).name} balance players like. The team is back to fixing bugs.`, 'good');
+    notify(state, t('{game} now has the {genre} balance players like. The team is back to fixing bugs.', { game: p.name, genre: genreById(p.genre).name }), 'good');
   }
 }
 
 /** Chooses what the team polishes once development is complete. */
 export function setPolishMode(state: GameState, mode: PolishMode): string | null {
   const p = state.activity;
-  if (!p || p.kind !== 'game' || p.phase < 3) return 'Nothing to polish.';
-  if (mode === 'rework' && !reworkNeed(p)) return `The design/tech balance already suits ${genreById(p.genre).name} players.`;
+  if (!p || p.kind !== 'game' || p.phase < 3) return t('Nothing to polish.');
+  if (mode === 'rework' && !reworkNeed(p)) return t('The design/tech balance already suits {genre} players.', { genre: genreById(p.genre).name });
   p.polishMode = mode;
   return null;
 }
@@ -1099,13 +1111,13 @@ function salesShare(week: number): number {
 /** Why a promo can't run right now, or null if it can. */
 export function promoBlocker(state: GameState, id: PromoId): string | null {
   const p = state.activity;
-  if (!p || p.kind !== 'game') return 'Only while making a game.';
+  if (!p || p.kind !== 'game') return t('Only while making a game.');
   const promo = promoById(id);
-  if (p.promos?.includes(id)) return 'Already done for this game.';
-  if (promo.research && !hasResearch(state, promo.research)) return 'Research Marketing Department to unlock.';
-  if (promo.fromYear && yearOf(state.week) < promo.fromYear) return `Available from ${promo.fromYear}.`;
-  if (p.phase < promo.fromPhase) return 'Needs more of the game to show.';
-  if (promoPrice(state, id) > state.cash) return 'Not enough cash.';
+  if (p.promos?.includes(id)) return t('Already done for this game.');
+  if (promo.research && !hasResearch(state, promo.research)) return t('Research Marketing Department to unlock.');
+  if (promo.fromYear && yearOf(state.week) < promo.fromYear) return t('Available from {year}.', { year: promo.fromYear });
+  if (p.phase < promo.fromPhase) return t('Needs more of the game to show.');
+  if (promoPrice(state, id) > state.cash) return t('Not enough cash.');
   return null;
 }
 
@@ -1125,9 +1137,9 @@ export function runPromo(state: GameState, id: PromoId): string | null {
 /** Why a booth can't be booked right now, or null if it can. */
 export function boothBlocker(state: GameState, id: BoothId): string | null {
   const weeks = weeksToExpo(state, WEEKS_PER_YEAR);
-  if (weeks === null || weeks < 1 || weeks > EXPO_BOOKING_WEEKS) return 'Booking opens 8 weeks before GameExpo.';
-  if (state.expo?.year === yearOf(state.week)) return 'You already have a booth this year.';
-  if (boothPrice(state, id) > state.cash) return 'Not enough cash.';
+  if (weeks === null || weeks < 1 || weeks > EXPO_BOOKING_WEEKS) return t('Booking opens 8 weeks before GameExpo.');
+  if (state.expo?.year === yearOf(state.week)) return t('You already have a booth this year.');
+  if (boothPrice(state, id) > state.cash) return t('Not enough cash.');
   return null;
 }
 
@@ -1147,7 +1159,7 @@ export function bookBooth(state: GameState, id: BoothId): string | null {
 function tickExpo(state: GameState, events: SimEvent[]) {
   const w = state.week % WEEKS_PER_YEAR;
   if (w === EXPO_WEEK - EXPO_BOOKING_WEEKS) {
-    notify(state, `GameExpo ${yearOf(state.week)} opens in ${EXPO_BOOKING_WEEKS} weeks. Book a booth to show off your game.`, 'info');
+    notify(state, t('GameExpo {year} opens in {n} weeks. Book a booth to show off your game.', { year: yearOf(state.week), n: EXPO_BOOKING_WEEKS }), 'info');
   }
   const expo = state.expo;
   if (w !== EXPO_WEEK || expo?.year !== yearOf(state.week)) return;
@@ -1161,11 +1173,11 @@ function tickExpo(state: GameState, events: SimEvent[]) {
     p.hype = Math.min(MAX_HYPE, report.hypeBefore + booth.hype * ventureHypeMult(state));
     report.hypeAfter = p.hype;
     state.fans += booth.fans;
-    notify(state, `GameExpo: crowds lined up to play ${p.name}! +${Math.round(p.hype - report.hypeBefore)} hype, +${booth.fans.toLocaleString('en-US')} fans.`, 'good');
+    notify(state, t('GameExpo: crowds lined up to play {game}! +{hype} hype, +{fans} fans.', { game: p.name, hype: Math.round(p.hype - report.hypeBefore), fans: fmtNum(booth.fans) }), 'good');
   } else {
     const fans = Math.round(booth.fans / 2);
     state.fans += fans;
-    notify(state, `GameExpo: with nothing new to show, the booth won ${fans.toLocaleString('en-US')} fans.`, 'info');
+    notify(state, t('GameExpo: with nothing new to show, the booth won {fans} fans.', { fans: fmtNum(fans) }), 'info');
   }
   report.fansAfter = state.fans;
   expo.report = report;
@@ -1175,12 +1187,12 @@ function tickExpo(state: GameState, events: SimEvent[]) {
 /** Why a post-launch push can't run on this game, or null if it can. */
 export function salesPushBlocker(state: GameState, gameId: number, id: SalesPushId): string | null {
   const g = state.released.find((x) => x.id === gameId);
-  if (!g) return 'Game not found.';
-  if (g.weeksOnMarket >= SALES_WEEKS) return 'It has left the charts.';
-  if (g.pushes?.includes(id)) return 'Already done for this game.';
+  if (!g) return t('Game not found.');
+  if (g.weeksOnMarket >= SALES_WEEKS) return t('It has left the charts.');
+  if (g.pushes?.includes(id)) return t('Already done for this game.');
   const push = salesPushById(id);
-  if (push.research && !hasResearch(state, push.research)) return 'Research Marketing Department to unlock.';
-  if (salesPushPrice(state, id) > state.cash) return 'Not enough cash.';
+  if (push.research && !hasResearch(state, push.research)) return t('Research Marketing Department to unlock.');
+  if (salesPushPrice(state, id) > state.cash) return t('Not enough cash.');
   return null;
 }
 
@@ -1226,7 +1238,7 @@ function tickSales(state: GameState) {
     g.fansGained += fans;
     state.fans = Math.max(0, state.fans + fans);
     if (isLast) {
-      notify(state, `${g.name} left the charts after selling ${g.unitsSold.toLocaleString('en-US')} copies.`, 'info');
+      notify(state, t('{game} left the charts after selling {n} copies.', { game: g.name, n: fmtNum(g.unitsSold) }), 'info');
     }
   }
 }
@@ -1238,10 +1250,10 @@ function monthly(state: GameState) {
     state.debtStrikes++;
     if (state.debtStrikes >= 3) {
       state.over = 'bankrupt';
-      notify(state, 'The bank has closed your accounts. The studio is bankrupt.', 'bad');
+      notify(state, t('The bank has closed your accounts. The studio is bankrupt.'), 'bad');
       return;
     }
-    notify(state, `You're in the red! ${3 - state.debtStrikes} month(s) left to recover before bankruptcy.`, 'bad');
+    notify(state, tp(3 - state.debtStrikes, "You're in the red! {n} month left to recover before bankruptcy.", "You're in the red! {n} months left to recover before bankruptcy."), 'bad');
   } else {
     state.debtStrikes = 0;
   }
@@ -1254,10 +1266,10 @@ function yearly(state: GameState) {
   // Yearly pay review: salaries keep up with the market rate for each person's skills.
   for (const s of state.staff) if (!s.founder) s.salary = Math.max(s.salary, salaryFor(state, s.design, s.tech));
   // The last year: give the player time to plan a final release.
-  if (year === END_YEAR) notify(state, `${END_YEAR} is ${state.studioName}'s last year: the studio retires in December. Plan a final game that can come out in time.`, 'info');
+  if (year === END_YEAR) notify(state, t("{year} is {studio}'s last year: the studio retires in December. Plan a final game that can come out in time.", { year: END_YEAR, studio: state.studioName }), 'info');
   // Launches get a keynote (see industry.ts) rather than a toast.
   for (const p of PLATFORMS) {
-    if (p.end === year) notify(state, `The ${p.name} has been discontinued.`, 'info');
+    if (p.end === year) notify(state, t('The {name} has been discontinued.', { name: p.name }), 'info');
   }
 }
 
@@ -1275,6 +1287,7 @@ const CONTRACT_TEMPLATES = [
   'Optimize a {platform} engine',
 ];
 const BUSINESSES = ['bakery', 'bank', 'car dealer', 'museum', 'pizza chain', 'school', 'gym', 'airline'];
+for (const line of [...CONTRACT_TEMPLATES, ...BUSINESSES]) LOCALIZED.add(line);
 
 /** Contract pay covers this multiple of the studio's running costs for the contract's weeks. */
 const CONTRACT_MARGIN = 1.5;
@@ -1283,10 +1296,11 @@ function refreshContracts(state: GameState) {
   const platforms = availablePlatforms(state);
   state.contractOffers = [0, 1, 2].map(() => {
     const weeks = int(state, 2, 6);
-    const title = pick(state, CONTRACT_TEMPLATES)
-      .replace('{biz}', pick(state, BUSINESSES))
-      .replace('{topic}', topicById(pick(state, state.topics)).name)
-      .replace('{platform}', pick(state, platforms).name);
+    // Same picks in the same order as always, so the game's random numbers don't shift.
+    const template = pick(state, CONTRACT_TEMPLATES);
+    const biz = t(pick(state, BUSINESSES));
+    const topic = topicById(pick(state, state.topics)).name;
+    const title = t(template, { biz, topic, platform: pick(state, platforms).name });
     // Contracts pay the bills with a little to spare: a safety net, not a way to get rich.
     const pay = friendly(weeks * ((monthlyCosts(state) / WEEKS_PER_MONTH) * CONTRACT_MARGIN + 800 * priceIndex(state.week)) * range(state, 0.85, 1.2));
     const offer: ContractOffer = { id: state.nextId++, title, weeks, pay, rp: Math.max(2, Math.round(weeks * 1.2 * range(state, 0.7, 1.4))) };

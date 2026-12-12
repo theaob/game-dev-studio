@@ -13,6 +13,7 @@ import { sequelCandidates } from './sequels';
 import { availableGenres, availablePlatforms, monthlyCosts, officeCapacity, researchBlocker, weeklyRp } from './sim';
 import { WEEKS_PER_YEAR, yearFraction, yearOf } from './time';
 import type { GameState, ReleasedGame } from './types';
+import { fmtNum, lng, locale, t, tp } from '../i18n';
 
 export const GOAL_SLOTS = 3;
 /** Weeks to finish a goal, by difficulty (1 = a year, 3 = two years). */
@@ -193,7 +194,7 @@ const TEMPLATES: Template[] = [
       // Only while there's something to research that the studio could get to.
       const open = [...RESEARCH.map((r) => r.id), ...TOPICS.map((t) => t.id)].filter((id) => {
         const why = researchBlocker(s, id);
-        return !why || why === 'Not enough research points.';
+        return !why || why === t('Not enough research points.');
       });
       return open.length >= 2 && researchLeft(s) >= 2 ? { base: researchedCount(s), target: 2 } : null;
     },
@@ -302,51 +303,53 @@ export function goalIcon(g: Goal): string {
   }
 }
 
-/** "a Puzzle game", "an RPG game". */
+/** "a Puzzle game", "an RPG game" (Turkish has no article: just the genre). */
 const aGenre = (id: string) => {
   const name = genreById(id).name;
+  if (lng() !== 'en') return name;
   return `${/^(A|E|I|O|U|RPG)/.test(name) ? 'an' : 'a'} ${name}`;
 };
-const n = (v: number) => v.toLocaleString('en-US');
-const cash = (v: number) => (v >= 1_000_000 ? `$${+(v / 1_000_000).toFixed(1)}M` : v >= 1000 ? `$${+(v / 1000).toFixed(1)}K` : `$${v}`);
+const n = (v: number) => fmtNum(v);
+const short = (v: number) => (+v.toFixed(1)).toLocaleString(locale());
+const cash = (v: number) => (v >= 1_000_000 ? `$${short(v / 1_000_000)}M` : v >= 1000 ? `$${short(v / 1000)}K` : `$${v}`);
 
 export function goalText(g: Goal): string {
   switch (g.kind) {
     case 'hit':
-      return `Release ${aGenre(g.subject!)} game that reviews ${g.target}+`;
+      return t('Release {genre} game that reviews {score}+', { genre: aGenre(g.subject!), score: g.target });
     case 'acclaim':
-      return `Release a game that reviews ${g.target}+`;
+      return t('Release a game that reviews {score}+', { score: g.target });
     case 'fans':
-      return `Reach ${n(g.target)} fans`;
+      return t('Reach {fans} fans', { fans: n(g.target) });
     case 'cash':
-      return `Have ${cash(g.target)} in the bank`;
+      return t('Have {cash} in the bank', { cash: cash(g.target) });
     case 'sequel':
-      return 'Release a sequel';
+      return t('Release a sequel');
     case 'booth':
-      return g.subject === 'big' ? 'Exhibit on the big stage at GameExpo' : `Book a ${g.subject} booth or bigger at GameExpo`;
+      return g.subject === 'big' ? t('Exhibit on the big stage at GameExpo') : g.subject === 'medium' ? t('Book a medium booth or bigger at GameExpo') : t('Book a small booth or bigger at GameExpo');
     case 'platform':
-      return `Release a game on the ${platformById(g.subject!).name}`;
+      return t('Release a game on the {platform}', { platform: platformById(g.subject!).name });
     case 'combo':
-      return 'Release a topic and genre combination you haven’t tried';
+      return t('Release a topic and genre combination you haven’t tried');
     case 'trend': {
       const [genre, topic] = g.subject!.split('|');
-      return `Ride the trend: release ${aGenre(genre)} game or one about ${topicById(topic).name} this year`;
+      return t('Ride the trend: release {genre} game or one about {topic} this year', { genre: aGenre(genre), topic: topicById(topic).name });
     }
     case 'sales':
-      return `Sell ${n(g.target)} copies of one game`;
+      return t('Sell {n} copies of one game', { n: n(g.target) });
     case 'team':
-      return `Grow the team to ${g.target} people`;
+      return t('Grow the team to {n} people', { n: g.target });
     case 'research':
-      return `Research ${g.target} new things`;
+      return t('Research {n} new things', { n: g.target });
     case 'office':
-      return `Move to the ${OFFICES[g.target].name}`;
+      return t('Move to the {office}', { office: OFFICES[g.target].name });
   }
 }
 
 export function rewardText(r: Goal['reward']): string {
   if (r.kind === 'cash') return `+${cash(r.amount)}`;
-  if (r.kind === 'rp') return `+${n(r.amount)} RP`;
-  return `+${n(r.amount)} fans`;
+  if (r.kind === 'rp') return t('+{n} RP', { n: n(r.amount) });
+  return t('+{n} fans', { n: n(r.amount) });
 }
 
 /** What a goal of this difficulty pays right now: about 1.5 months of costs per level, or the RP or fans to match. */
@@ -425,12 +428,12 @@ export function swapCooldown(s: GameState): number {
 export function swapGoal(s: GameState, id: number): string | null {
   const gs = s.goals;
   const i = gs?.active.findIndex((g) => g.id === id) ?? -1;
-  if (!gs || i < 0) return 'That goal is gone.';
+  if (!gs || i < 0) return t('That goal is gone.');
   const wait = swapCooldown(s);
-  if (wait > 0) return `You can swap a goal again in ${wait} week${wait === 1 ? '' : 's'}.`;
+  if (wait > 0) return tp(wait, 'You can swap a goal again in {n} week.', 'You can swap a goal again in {n} weeks.');
   const old = gs.active[i];
   const next = newGoal(s, gs, new Set(gs.active.map((g) => g.kind)));
-  if (!next) return 'There are no other goals right now.';
+  if (!next) return t('There are no other goals right now.');
   gs.active[i] = next;
   gs.swapWeek = s.week;
   gs.recent = [...(gs.recent ?? []), old.kind].slice(-4);

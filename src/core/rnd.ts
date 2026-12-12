@@ -6,6 +6,7 @@
  */
 import { notify } from './sim';
 import type { GameState } from './types';
+import { localize, t } from '../i18n';
 
 export type RndId = 'rnd_engine' | 'rnd_design' | 'rnd_qa';
 
@@ -26,6 +27,7 @@ export const RND: RndProject[] = [
   { id: 'rnd_design', name: 'Design R&D', icon: '✏️', perLevel: '+4% design points', requires: 'design3', baseCost: 250 },
   { id: 'rnd_qa', name: 'QA R&D', icon: '🔍', perLevel: '6% fewer bugs', requires: 'qa2', baseCost: 200 },
 ];
+localize(RND, ['name', 'perLevel']);
 
 export const RND_COST_GROWTH = 1.6;
 /** Extra tech or design points per Engine or Design R&D level. */
@@ -63,8 +65,8 @@ export function rndBugMult(state: Pick<GameState, 'rnd'>): number {
 /** Why the next level can't be researched right now, or null if it can. */
 export function rndBlocker(state: GameState, id: RndId): string | null {
   const r = rndById(id);
-  if (!state.researched.includes(r.requires)) return 'Opens once the last level of its research line is done.';
-  if (state.rp < rndCost(state, id)) return 'Not enough research points.';
+  if (!state.researched.includes(r.requires)) return t('Opens once the last level of its research line is done.');
+  if (state.rp < rndCost(state, id)) return t('Not enough research points.');
   return null;
 }
 
@@ -75,6 +77,6 @@ export function doRnd(state: GameState, id: RndId): string | null {
   state.rp -= rndCost(state, id);
   const level = rndLevel(state, id) + 1;
   state.rnd = { ...state.rnd, [id]: level };
-  notify(state, `${rndById(id).name} reached level ${level}.`, 'good');
+  notify(state, t('{name} reached level {level}.', { name: rndById(id).name, level }), 'good');
   return null;
 }

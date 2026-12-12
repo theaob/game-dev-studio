@@ -9,6 +9,7 @@ import { DECOR } from './decor';
 import { acclaimOf } from './acclaim';
 import { onSale, verdict } from './results';
 import type { GameState } from './types';
+import { english, localize } from '../i18n';
 
 export interface Achievement {
   id: string;
@@ -46,7 +47,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'first_hire', name: 'Not Alone', icon: '🤝', points: 10, desc: 'Hire your first employee.', done: (s) => s.staff.some((p) => !p.founder) },
   { id: 'rockstar', name: 'Rockstar', icon: '🎸', points: 30, desc: 'Hire a rockstar developer found by a headhunter.', done: (s) => s.staff.some((p) => p.rockstar) },
   { id: 'moved', name: 'Out of the Garage', icon: '🏢', points: 15, desc: 'Move into a real office.', done: (s) => s.officeLevel >= 1 },
-  { id: 'campus', name: 'Campus Life', icon: '🏫', points: 50, desc: `Move to the ${OFFICES[OFFICES.length - 1].name}.`, done: (s) => s.officeLevel >= OFFICES.length - 1 },
+  { id: 'campus', name: 'Campus Life', icon: '🏫', points: 50, desc: 'Move to the Campus.', done: (s) => s.officeLevel >= OFFICES.length - 1 },
   { id: 'kitted_out', name: 'Fully Kitted', icon: '🛠️', points: 40, desc: 'Buy every studio upgrade in the Store.', done: (s) => upgrades.every((id) => s.upgrades?.includes(id)) },
   { id: 'decorator', name: 'Interior Designer', icon: '🎨', points: 30, desc: 'Buy every decoration for the studio.', done: (s) => DECOR.every((d) => d.supporter || s.decor?.owned?.includes(d.id)) },
   { id: 'researcher', name: 'Know-It-All', icon: '🔬', points: 60, desc: 'Research everything.', done: (s) => RESEARCH.every((r) => s.researched.includes(r.id)) },
@@ -57,6 +58,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'bailout', name: 'Second Chance', icon: '🏦', points: 20, desc: 'Survive bankruptcy with the bailout.', done: (s) => !!s.bailoutUsed && !s.over },
   { id: 'legacy', name: 'Legacy', icon: '🎂', points: 90, desc: 'Keep the studio going until 2025.', done: (s) => s.over === 'retired' },
 ];
+
+localize(ACHIEVEMENTS, ['name', 'desc']);
 
 export function achievementById(id: string): Achievement | undefined {
   return ACHIEVEMENTS.find((a) => a.id === id);
@@ -86,7 +89,7 @@ export function playGamesIds(config: string | undefined): Record<string, string>
   }
   // "Know-It-All" is exported as achievement_knowitall, "Hello, World" as achievement_hello_world.
   const key = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const byName = new Map(ACHIEVEMENTS.map((a) => [key(a.name), a.id]));
+  const byName = new Map(ACHIEVEMENTS.map((a) => [key(english(a, 'name')), a.id]));
   const ids: Record<string, string> = {};
   for (const [, name, value] of text.matchAll(/<string\s+name="achievement_([^"]+)"[^>]*>\s*([^<\s]+)\s*<\/string>/g)) {
     const id = byName.get(key(name));

@@ -5,6 +5,7 @@
 import '@fontsource/silkscreen';
 import './pixel.css';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { lower, t } from '../i18n';
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
 
@@ -23,7 +24,8 @@ export function resolvedTheme(): 'light' | 'dark' {
 }
 
 export function themeLabel(): string {
-  return mode === 'auto' ? `Auto (${resolvedTheme()})` : mode === 'light' ? 'Light' : 'Dark';
+  const name = (m: 'light' | 'dark') => (m === 'light' ? t('Light') : t('Dark'));
+  return mode === 'auto' ? `${t('Auto')} (${lower(name(resolvedTheme()))})` : name(mode);
 }
 
 function apply(): void {

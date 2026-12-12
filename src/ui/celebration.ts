@@ -6,6 +6,7 @@
 import { GOTY_ICON, acclaimOf } from '../core/acclaim';
 import type { ReleasedGame } from '../core/types';
 import { esc } from './format';
+import { t } from '../i18n';
 
 export type CelebrationTier = 'choice' | 'masterpiece' | 'classic' | 'goty';
 
@@ -25,7 +26,7 @@ export const INSTANT_CLASSIC_SCORE = 10;
 /** The party a fresh release has earned, or nothing for a game without an award. */
 export function releaseCelebration(g: Pick<ReleasedGame, 'acclaim' | 'score'>): Celebration | undefined {
   if (g.score >= INSTANT_CLASSIC_SCORE) {
-    return { tier: 'classic', icon: '💎', title: 'Instant Classic!', bursts: 9, cheer: ['💎', 'Perfect!', '🥳', '🎊', 'Legend!'] };
+    return { tier: 'classic', icon: '💎', title: t('Instant Classic!'), bursts: 9, cheer: ['💎', 'Perfect!', '🥳', '🎊', 'Legend!'] };
   }
   const a = acclaimOf(g);
   if (!a) return undefined;
@@ -36,7 +37,7 @@ export function releaseCelebration(g: Pick<ReleasedGame, 'acclaim' | 'score'>): 
 
 /** The party for a Game of the Year win. */
 export function gotyCelebration(year: number): Celebration {
-  return { tier: 'goty', icon: GOTY_ICON, title: `Game of the Year ${year}!`, bursts: 9, cheer: ['🏆', 'GOTY!', '🥳', '🍾', '🎊'] };
+  return { tier: 'goty', icon: GOTY_ICON, title: t('Game of the Year {year}!', { year }), bursts: 9, cheer: ['🏆', 'GOTY!', '🥳', '🍾', '🎊'] };
 }
 
 const PALETTES: Record<CelebrationTier, string[]> = {

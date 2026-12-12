@@ -1,4 +1,5 @@
 import { cycleThemeMode } from './theme';
+import { cycleLang, isYou, lower, score1, t, tp } from '../i18n';
 import { bestEngine, startEngine, suggestEngineName, unlockedFeatures } from '../core/engines';
 import { rollCover } from './cover';
 import { resolveDecision } from '../core/events';
@@ -23,7 +24,7 @@ import { OfficeScene } from './office';
 import { OfficeLoading, hasWebGL } from './office-loading';
 import { CAT_ID } from './office-common';
 import type { OfficeView } from './office-view';
-import { money, num, roundMoney } from './format';
+import { dec, money, num, roundMoney } from './format';
 import { focusLean, newGameReachable, renderSheet, type Sheet } from './sheets';
 import { ChartTooltip } from './tooltip';
 import { shareGame } from './share';
@@ -142,6 +143,7 @@ export class App {
     if (Capacitor.isNativePlatform()) void NativeApp.addListener('backButton', () => this.back());
 
     this.state = loadGame();
+    if (this.state) relabelFounder(this.state);
     this.markNewsRead();
     if (!this.state) this.open({ kind: 'welcome', name: '' });
     else this.resumePrompts();
@@ -231,12 +233,11 @@ export class App {
       }
       case 'zone':
         this.office.celebrate(ev.staffId);
-        this.toast(ev.name === 'You' ? "🔥 You're in the zone!" : `🔥 ${ev.name} is in the zone!`, 'good');
+        this.toast(isYou(ev.name) ? t("🔥 You're in the zone!") : t('🔥 {name} is in the zone!', { name: ev.name }), 'good');
         this.vibrate(25);
         break;
       case 'catLap': {
-        const whose = ev.name === 'You' ? 'your' : `${ev.name.split(' ')[0]}'s`;
-        this.toast(`🐈 The cat curled up on ${whose} lap: +30% output while it stays.`, 'good');
+        this.toast(catLapText(ev.name), 'good');
         break;
       }
       case 'catLeft':
@@ -301,7 +302,7 @@ export class App {
         last[key] = target[key];
       }
       const v = shown[key];
-      const text = key === 'cash' ? money(v) : key === 'fans' ? num(v) : `${Math.floor(v)} RP`;
+      const text = key === 'cash' ? money(v) : key === 'fans' ? num(v) : t('{n} RP', { n: Math.floor(v) });
       const b = el.querySelector('b')!;
       if (b.textContent !== text) b.textContent = text;
       if (key === 'cash') el.classList.toggle('neg', target.cash < 0);
@@ -325,7 +326,7 @@ export class App {
       const stepFn = (now: number) => {
         const p = Math.min(1, (now - start) / 800);
         const eased = 1 - Math.pow(1 - p, 3);
-        el.textContent = (end * eased).toFixed(1);
+        el.textContent = score1(end * eased);
         if (p < 1) requestAnimationFrame(stepFn);
       };
       requestAnimationFrame(stepFn);
@@ -346,8 +347,8 @@ export class App {
     const { records, beaten } = addCareer(loadRecords(), this.state!, false);
     if (!beaten.length) return;
     saveRecords(records);
-    const labels = beaten.map((k) => RECORD_KEYS.find((r) => r.key === k)!.label.toLowerCase());
-    this.toast(`🥇 New record${beaten.length > 1 ? 's' : ''}: ${labels.join(', ')}!`, 'good');
+    const labels = beaten.map((k) => lower(RECORD_KEYS.find((r) => r.key === k)!.label));
+    this.toast(tp(beaten.length, '🥇 New record: {labels}!', '🥇 New records: {labels}!', { labels: labels.join(', ') }), 'good');
     this.office.cheer(['🥇', 'Record!', '📈']);
   }
 
@@ -436,7 +437,7 @@ export class App {
         return false;
       }
       const who = s.staff.find((x) => x.id === staffId);
-      if (who) this.toast(`🐈 The cat curled up on ${who.name === 'You' ? 'your' : who.name.split(' ')[0] + "'s"} lap: +30% output while it stays.`, 'good');
+      if (who) this.toast(catLapText(who.name), 'good');
       this.save();
       this.render();
       return true;
@@ -481,14 +482,17 @@ export class App {
     // `what` follows "▶ Watch ad:" on an ad chip; `short` replaces it when the chip shares the row.
     // The Espresso chip skips "Watch ad" (Onur's call): the AD badge and ad styling still mark it.
     const offer = (id: RewardId, what: string, short: string, gift: string, how?: string): RewardOffer =>
-      ad ? { id, ad, how, text: `▶ Watch ad: ${what}`, what, short } : { id, ad, text: `🎁 ${gift}`, what: gift, short };
+      ad ? { id, ad, how, text: `▶ ${t('Watch ad')}: ${what}`, what, short } : { id, ad, text: `🎁 ${gift}`, what: gift, short };
     if (s.cash < 0 && ready('investor')) {
       const cash = money(investorCash(s));
-      return offer('investor', `+${cash} cash`, `+${roundMoney(investorCash(s))}`, `In the red? Claim +${cash}`);
+      return offer('investor', t('+{cash} cash', { cash }), `+${roundMoney(investorCash(s))}`, t('In the red? Claim +{cash}', { cash }));
     }
     const a = s.activity;
-    if (a?.kind === 'game' && a.phase < 3 && !s.boosts?.coffee && ready('espresso')) return offer('espresso', 'Espresso Bar', 'Espresso Bar', 'Free Espresso Bar', '▶');
-    if (a?.kind !== 'game' && ready('research')) return offer('research', `+${researchGrant(s)} RP`, `+${researchGrant(s)} RP`, `Research grant: +${researchGrant(s)} RP`);
+    if (a?.kind === 'game' && a.phase < 3 && !s.boosts?.coffee && ready('espresso')) return offer('espresso', t('Espresso Bar'), t('Espresso Bar'), t('Free Espresso Bar'), '▶');
+    if (a?.kind !== 'game' && ready('research')) {
+      const rp = t('+{n} RP', { n: researchGrant(s) });
+      return offer('research', rp, rp, t('Research grant: {rp}', { rp }));
+    }
     return null;
   }
 
@@ -498,15 +502,15 @@ export class App {
     if (!v.native || rewardBlocker(s, 'headhunter')) return '';
     const on = v.rewardedReady.headhunter && !v.busy ? '' : 'disabled';
     return v.adFree
-      ? `<button class="btn small ghost" data-action="ad-reward" data-arg="headhunter" ${on}>🎁 Free</button>`
-      : `<button class="btn small ad-btn" data-action="ad-reward" data-arg="headhunter" aria-label="Watch an ad for a free search" ${on}><span class="ad-badge">AD</span> Watch ad</button>`;
+      ? `<button class="btn small ghost" data-action="ad-reward" data-arg="headhunter" ${on}>🎁 ${t('Free')}</button>`
+      : `<button class="btn small ad-btn" data-action="ad-reward" data-arg="headhunter" aria-label="${t('Watch an ad for a free search')}" ${on}><span class="ad-badge">${t('AD')}</span> ${t('Watch ad')}</button>`;
   }
 
   /** Shows a full-screen ad at a natural break, maybe; after a few, offers Remove ads once. */
   private adBreak(placement: BreakPlacement) {
     const s = this.state;
     if (!s) return;
-    void this.ads.maybeInterstitial(placement, s.released.length, () => this.toast('📺 Ad break: a short ad is coming up.', 'info')).then((shown) => {
+    void this.ads.maybeInterstitial(placement, s.released.length, () => this.toast(t('📺 Ad break: a short ad is coming up.'), 'info')).then((shown) => {
       if (shown && this.ads.takeNudge() && !this.sheet) this.open({ kind: 'supportOffer' });
     });
   }
@@ -568,10 +572,10 @@ export class App {
         this.renderDockFitted(s);
       } else {
         const titles: Record<Exclude<Tab, 'studio'>, [string, string]> = {
-          games: ['Games', `${s.released.length} released`],
-          research: ['Research', `🔬 ${Math.floor(s.rp)} RP`],
-          staff: ['Team', `${s.staff.length} ${s.staff.length === 1 ? 'person' : 'people'}`],
-          news: ['News', ''],
+          games: [t('Games'), t('{n} released', { n: s.released.length })],
+          research: [t('Research'), `🔬 ${t('{n} RP', { n: Math.floor(s.rp) })}`],
+          staff: [t('Team'), tp(s.staff.length, '{n} person', '{n} people')],
+          news: [t('News'), ''],
         };
         const tab = this.tab as Exclude<Tab, 'studio'>;
         const [title, extra] = titles[tab];
@@ -665,8 +669,8 @@ export class App {
   }
 
   private exitConfirm(): Sheet {
-    const text = this.state ? 'Your studio is saved and will be here when you come back.' : 'Leave the game?';
-    return { kind: 'confirm', text, action: 'exit-app', confirmLabel: 'Exit game' };
+    const text = this.state ? t('Your studio is saved and will be here when you come back.') : t('Leave the game?');
+    return { kind: 'confirm', text, action: 'exit-app', confirmLabel: t('Exit game') };
   }
 
   /** Unlocks the achievements the studio has just earned, with a toast for each. */
@@ -679,8 +683,8 @@ export class App {
     saveAchievements(this.unlocked);
     this.playGames.unlock(earned.map((a) => a.id));
     // An old save can earn a handful at once: one toast for all of them.
-    if (earned.length > 2) this.toast(`🏆 ${earned.length} achievements unlocked! See them in the menu.`, 'achievement');
-    else for (const a of earned) this.toast(`🏆 Achievement: ${a.icon} ${a.name}`, 'achievement');
+    if (earned.length > 2) this.toast(t('🏆 {n} achievements unlocked! See them in the menu.', { n: earned.length }), 'achievement');
+    else for (const a of earned) this.toast(`🏆 ${t('Achievement')}: ${a.icon} ${a.name}`, 'achievement');
     this.vibrate(20);
     if (this.sheet?.kind === 'menu' || this.sheet?.kind === 'achievements') this.renderSheet();
   }
@@ -690,7 +694,7 @@ export class App {
     // Like achievements: a score goal waits until the reviews have been read.
     if (this.sheet?.kind === 'review') return;
     const done = updateGoals(s);
-    for (const g of done) this.toast(`🎯 Goal done: ${goalText(g)}. ${rewardText(g.reward)}`, 'achievement');
+    for (const g of done) this.toast(`🎯 ${t('Goal done')}: ${goalText(g)}. ${rewardText(g.reward)}`, 'achievement');
     if (done.length) {
       this.office.cheer(['🎯', 'Goal!', '🙌', '✨']);
       this.vibrate(20);
@@ -837,6 +841,12 @@ export class App {
         this.render();
         this.renderSheet();
         return;
+      case 'cycle-lang':
+        cycleLang();
+        if (s) relabelFounder(s);
+        this.render();
+        this.renderSheet();
+        return;
       case 'help':
         this.replace({ kind: 'help' });
         return;
@@ -854,7 +864,7 @@ export class App {
         void this.ads.buy(supporter ? SUPPORTER_PRODUCT : REMOVE_ADS_PRODUCT).then((err) => {
           if (err) this.toast(err, 'bad');
           else {
-            this.toast(supporter ? '🌟 Thanks for your support! Your decorations are in the Decorate sheet.' : 'Ads removed. Thanks for your support!', 'good');
+            this.toast(supporter ? t('🌟 Thanks for your support! Your decorations are in the Decorate sheet.') : t('Ads removed. Thanks for your support!'), 'good');
             if (this.sheet?.kind === 'supportOffer') this.close();
           }
           if (this.sheet) this.renderSheet();
@@ -873,7 +883,7 @@ export class App {
         return;
       case 'play-achievements':
         void this.playGames.showAchievements().then((ok) => {
-          if (!ok) this.toast("Couldn't open Google Play Games. Check that you're signed in and online.", 'bad');
+          if (!ok) this.toast(t("Couldn't open Google Play Games. Check that you're signed in and online."), 'bad');
         });
         return;
       case 'save':
@@ -883,7 +893,7 @@ export class App {
         }
         return;
       case 'ask-reset':
-        this.replace({ kind: 'confirm', text: 'This deletes your current studio for good.', action: 'reset', confirmLabel: 'Delete & restart' });
+        this.replace({ kind: 'confirm', text: t('This deletes your current studio for good.'), action: 'reset', confirmLabel: t('Delete & restart') });
         return;
       case 'reset':
         clearSave();
@@ -905,7 +915,7 @@ export class App {
         this.markNewsRead();
         this.save();
         this.close();
-        if (!this.state.guide) this.toast('Tip: start with a small game, or take a contract for quick cash.', 'info');
+        if (!this.state.guide) this.toast(t('Tip: start with a small game, or take a contract for quick cash.'), 'info');
         return;
       }
     }
@@ -924,7 +934,7 @@ export class App {
         skipGuide(s);
         saveGuideDone();
         this.save();
-        this.toast('Tutorial skipped. "How to play" in the menu has the rules.', 'info');
+        this.toast(t('Tutorial skipped. "How to play" in the menu has the rules.'), 'info');
         this.render();
         return;
 
@@ -1039,7 +1049,7 @@ export class App {
         if (!report(rewardBlocker(s, id))) return;
         void this.ads.earnReward(id).then((watched) => {
           if (!watched) {
-            this.toast('Watch the whole ad to get the reward.', 'info');
+            this.toast(t('Watch the whole ad to get the reward.'), 'info');
           } else if (report(claimReward(s, id))) {
             this.office.cheer(id === 'investor' ? ['💼', '💰', 'Yes!'] : id === 'research' ? ['🔬', '💡', 'Eureka!'] : id === 'headhunter' ? ['🎸', '🔎', 'Rockstar!'] : ['☕', 'Yum!', '⚡']);
             this.save();
@@ -1055,9 +1065,9 @@ export class App {
         if (!report(pitchBlocker(s, draft))) return;
         void this.ads.earnReward('pitch').then((watched) => {
           if (!watched) {
-            this.toast('Watch the whole ad to pitch to the investors.', 'info');
+            this.toast(t('Watch the whole ad to pitch to the investors.'), 'info');
           } else if (report(claimPitch(s, draft))) {
-            this.toast('💼 The investors loved it! They pay the upfront costs when development starts.', 'good');
+            this.toast(t('💼 The investors loved it! They pay the upfront costs when development starts.'), 'good');
             this.office.cheer(['🎤', '💼', 'Funded!']);
             this.vibrate(15);
           }
@@ -1070,7 +1080,7 @@ export class App {
         if (!report(pressTourBlocker(s, id))) return;
         void this.ads.earnReward('pressTour').then((watched) => {
           if (!watched) {
-            this.toast('Watch the whole ad to send the game on tour.', 'info');
+            this.toast(t('Watch the whole ad to send the game on tour.'), 'info');
           } else if (report(claimPressTour(s, id))) {
             this.office.cheer(['🎤', '📰', 'On tour!']);
             this.vibrate(15);
@@ -1088,7 +1098,7 @@ export class App {
         }
         return;
       case 'ask-retire':
-        this.replace({ kind: 'confirm', text: 'Retire the studio now? The career ends here and its records are saved.', action: 'retire', confirmLabel: 'Retire' });
+        this.replace({ kind: 'confirm', text: t('Retire the studio now? The career ends here and its records are saved.'), action: 'retire', confirmLabel: t('Retire') });
         return;
       case 'retire':
         if (report(retireForGood(s))) {
@@ -1101,12 +1111,12 @@ export class App {
       case 'bailout':
         void this.ads.earnReward('bailout').then((watched) => {
           if (!watched) {
-            this.toast('Watch the whole ad to get the bailout.', 'info');
+            this.toast(t('Watch the whole ad to get the bailout.'), 'info');
           } else if (report(claimBailout(s))) {
             this.save();
             this.close();
-            this.toast("🏦 The bank bailed you out. There won't be another one!", 'good');
-            this.office.cheer(['🏦', '💰', 'Saved!']);
+            this.toast(t("🏦 The bank bailed you out. There won't be another one!"), 'good');
+            this.office.cheer(['🏦', '💰', 'Phew!']);
             this.vibrate(25);
           }
           if (this.sheet?.kind === 'gameOver') this.renderSheet();
@@ -1159,10 +1169,10 @@ export class App {
           const bugs = Math.round(p.bugs);
           this.replace({
             kind: 'confirm',
-            text: `${p.name} still has ${bugs} bug${bugs === 1 ? '' : 's'}. Reviewers will mark it down. A few more weeks of fixing bugs would help.`,
+            text: tp(bugs, '{game} still has {n} bug. Reviewers will mark it down. A few more weeks of fixing bugs would help.', '{game} still has {n} bugs. Reviewers will mark it down. A few more weeks of fixing bugs would help.', { game: p.name }),
             action: 'release-yes',
-            confirmLabel: `🚀 Release with ${bugs} bug${bugs === 1 ? '' : 's'}`,
-            keepLabel: '🐛 Keep fixing bugs',
+            confirmLabel: tp(bugs, '🚀 Release with {n} bug', '🚀 Release with {n} bugs'),
+            keepLabel: t('🐛 Keep fixing bugs'),
           });
           return;
         }
@@ -1216,8 +1226,8 @@ export class App {
         this.sharing = true;
         void shareGame(s!.studioName, g).then((r) => {
           this.sharing = false;
-          if (r === 'downloaded') this.toast('📸 Picture saved and the link copied. Post it anywhere!', 'good');
-          else if (r === 'failed') this.toast("Couldn't open sharing on this device.", 'bad');
+          if (r === 'downloaded') this.toast(t('📸 Picture saved and the link copied. Post it anywhere!'), 'good');
+          else if (r === 'failed') this.toast(t("Couldn't open sharing on this device."), 'bad');
         });
         return;
       }
@@ -1289,7 +1299,7 @@ export class App {
       case 'ng-next':
         if (sheet?.kind === 'newGame' && sheet.step < 4) {
           const d = sheet.draft;
-          const err = sheet.step === 1 ? (d.genre ? '' : 'Pick a genre.') : sheet.step === 2 ? (!d.topic ? 'Pick a topic.' : !d.name.trim() ? 'Give your game a name.' : '') : '';
+          const err = sheet.step === 1 ? (d.genre ? '' : t('Pick a genre.')) : sheet.step === 2 ? (!d.topic ? t('Pick a topic.') : !d.name.trim() ? t('Give your game a name.') : '') : '';
           if (err) {
             sheet.error = err;
           } else {
@@ -1373,7 +1383,7 @@ export class App {
         return;
       case 'fire': {
         const who = s.staff.find((x) => x.id === Number(arg));
-        if (who) this.open({ kind: 'confirm', text: `Let ${who.name} go? They won't come back.`, action: 'fire-yes', arg, confirmLabel: 'Let go' });
+        if (who) this.open({ kind: 'confirm', text: t("Let {name} go? They won't come back.", { name: who.name }), action: 'fire-yes', arg, confirmLabel: t('Let go') });
         return;
       }
       case 'fire-yes':
@@ -1382,7 +1392,7 @@ export class App {
         return;
       case 'train': {
         const [id, skill] = arg.split(':');
-        if (report(train(s, Number(id), skill as 'design' | 'tech'))) this.toast('Training complete: +0.5 skill', 'good');
+        if (report(train(s, Number(id), skill as 'design' | 'tech'))) this.toast(t('Training complete: +{n} skill', { n: dec(0.5, 1) }), 'good');
         return;
       }
       case 'office':
@@ -1390,4 +1400,16 @@ export class App {
         return;
     }
   }
+}
+
+/** The toast when the office cat picks a lap. */
+function catLapText(name: string): string {
+  return isYou(name)
+    ? t('🐈 The cat curled up on your lap: +30% output while it stays.')
+    : t("🐈 The cat curled up on {name}'s lap: +30% output while it stays.", { name: name.split(' ')[0] });
+}
+
+/** The founder keeps the default name "You" in the player's language. */
+function relabelFounder(state: GameState) {
+  for (const s of state.staff) if (s.founder && isYou(s.name)) s.name = t('You');
 }
