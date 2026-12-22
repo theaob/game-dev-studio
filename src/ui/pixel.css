@@ -141,6 +141,20 @@
   color: var(--muted);
 }
 
+/* A disabled button turns into a flat, sunken slot with readable muted text, instead of a
+   washed-out red block with pale text that is hard to read in both modes. */
+:root[data-theme] .btn:disabled {
+  opacity: 1;
+  background: var(--well);
+  color: var(--muted);
+  text-shadow: none;
+  box-shadow: var(--pixel-frame), inset 0 3px 0 rgba(0, 0, 0, 0.18);
+}
+
+:root[data-theme] .btn:disabled small {
+  color: var(--muted);
+}
+
 :root[data-theme] .btn:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow: var(--pixel-frame), inset 0 2px 0 rgba(0, 0, 0, 0.3);

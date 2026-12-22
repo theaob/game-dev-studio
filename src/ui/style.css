@@ -3260,8 +3260,11 @@ nav.tabs .dot {
   align-items: center;
 }
 
-.toasts.over-sheet {
-  top: calc(var(--safe-top) + 4px);
+/* Over a tab page or a full-screen sheet, toasts sit at the bottom, above the tab bar or the
+   sheet's pinned buttons, so they never cover the page title. */
+.toasts.low {
+  top: auto;
+  bottom: calc(var(--safe-bottom) + var(--nav-h) + 24px);
 }
 
 .toast {
@@ -3355,16 +3358,38 @@ h2,
   min-width: var(--control-h);
 }
 
+/* Each pill grows from its own content width, so a long number (cash in billions, RP in the
+   thousands) takes room from the shorter pills instead of being cut off. */
 .hud-res {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr;
+  display: flex;
 }
 
 .res {
+  flex: 1 1 auto;
   justify-content: center;
   min-width: 0;
   overflow: hidden;
-  padding: 0 8px;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.res b {
+  font-size: 14px;
+}
+
+@media (max-width: 350px) {
+  .res {
+    gap: 3px;
+    padding: 0 4px;
+  }
+
+  .res i {
+    font-size: 13px;
+  }
+
+  .res b {
+    font-size: 13px;
+  }
 }
 
 /* Boxes: same inner inset everywhere */

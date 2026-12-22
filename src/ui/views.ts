@@ -682,7 +682,7 @@ function rndRow(state: GameState, id: RndId): string {
   <div class="list-item">
     <div class="emoji">${r.icon}</div>
     <div class="grow">
-      <div class="name">${esc(r.name)} <span class="tag">${t('Lv {n}', { n: level })}</span></div>
+      <div class="name wrap">${esc(r.name)} <span class="tag">${t('Lv {n}', { n: level })}</span></div>
       <div class="sub">${t('Each level: {what}', { what: esc(r.perLevel) })}${level ? ` · ${t('now {total}', { total })}` : ''}</div>
     </div>
     <button class="btn small ${blocker ? 'ghost' : ''}" data-action="rnd" data-arg="${id}" ${blocker ? 'disabled' : ''}>${t('{n} RP', { n: rndCost(state, id) })}</button>
@@ -794,16 +794,24 @@ function staffRow(state: GameState, s: Staff): string {
     <div class="emoji">${s.founder ? '😎' : '🧑‍💻'}</div>
     <div class="grow">
       <div class="name">${esc(s.name)}${s.founder ? ` <span class="tag">${t('Founder')}</span>` : ''}</div>
-      <div class="sub">${s.founder ? `${t('Founder')} · ${t('{cash}/mo', { cash: money(staffSalary(state, s)) })}` : t('{cash}/mo', { cash: money(s.salary) })} · ${t('speed {n}x', { n: dec(s.speed, 1) })}</div>
+      <div class="sub">${t('{cash}/mo', { cash: money(s.founder ? staffSalary(state, s) : s.salary) })} · ${t('speed {n}x', { n: dec(s.speed, 1) })}</div>
       ${skillBars(s)}
-      <div class="btn-row" style="margin-top:10px">
-        <button class="btn small ghost train-btn" data-action="train" data-arg="${s.id}:design" ${s.design >= 10 || state.rp < d.rp || state.cash < d.cash ? 'disabled' : ''}><span>📘 ${t('Design')}</span><small>${t('{n} RP', { n: d.rp })}</small></button>
-        <button class="btn small ghost train-btn" data-action="train" data-arg="${s.id}:tech" ${s.tech >= 10 || state.rp < tc.rp || state.cash < tc.cash ? 'disabled' : ''}><span>🔧 ${t('Tech')}</span><small>${t('{n} RP', { n: tc.rp })}</small></button>
+      ${s.design >= 10 && s.tech >= 10 ? '' : `<div class="btn-row" style="margin-top:10px">
+        ${trainButton(state, s, 'design', d)}
+        ${trainButton(state, s, 'tech', tc)}
       </div>
-      <div class="sub" style="margin-top:4px">${t('Training also costs {cash}.', { cash: money(d.cash) })}</div>
+      <div class="sub" style="margin-top:4px">${t('Training also costs {cash}.', { cash: money(d.cash) })}</div>`}
     </div>
     ${s.founder ? '<span class="fire-spacer" aria-hidden="true"></span>' : `<button class="btn small danger fire-btn" data-action="fire" data-arg="${s.id}" aria-label="${t('Let {name} go', { name: esc(s.name) })}">✕</button>`}
   </div>`;
+}
+
+/** A training button; a maxed skill says Max instead of showing a cost it can't spend. */
+function trainButton(state: GameState, s: Staff, skill: 'design' | 'tech', cost: { rp: number; cash: number }): string {
+  const maxed = s[skill] >= 10;
+  const label = skill === 'design' ? `📘 ${t('Design')}` : `🔧 ${t('Tech')}`;
+  const off = maxed || state.rp < cost.rp || state.cash < cost.cash;
+  return `<button class="btn small ghost train-btn" data-action="train" data-arg="${s.id}:${skill}" ${off ? 'disabled' : ''}><span>${label}</span><small>${maxed ? t('Max') : t('{n} RP', { n: cost.rp })}</small></button>`;
 }
 
 function skillBars(s: Staff): string {

@@ -598,6 +598,7 @@ export const UI: Record<string, string> = {
   "A headhunter finds a rare developer with top skills and extra speed in {n} weeks. Rockstars ask for {pct}% more pay.": "Bir kelle avcısı {n} hafta içinde üst düzey becerili ve ekstra hızlı nadir bir geliştirici bulur. Rock yıldızları %{pct} daha fazla maaş ister.",
   "Founder": "Kurucu",
   "Training also costs {cash}.": "Eğitim ayrıca {cash} tutar.",
+  "Max": "Maks",
   "Let {name} go": "{name} çıkar",
   "{n} bugs left": "{n} hata kaldı",
   "{n} hits": "{n} hit",

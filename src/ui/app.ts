@@ -596,8 +596,8 @@ export class App {
 
   private renderSheet() {
     const host = this.els.sheet;
-    // With a sheet open, toasts move up over the dimmed HUD so they don't cover the sheet's title.
-    this.els.toasts.classList.toggle('over-sheet', !!this.sheet);
+    // Over a tab page or a full-screen sheet, toasts drop to the bottom so they don't cover its title.
+    this.els.toasts.classList.toggle('low', !!this.sheet || this.tab !== 'studio');
     if (!this.sheet) {
       host.innerHTML = '';
       this.html.sheet = '';
