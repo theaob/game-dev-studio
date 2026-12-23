@@ -140,4 +140,8 @@ Personal developer accounts created after November 2023 must run a **closed test
 After the closed test, apply for production access (Dashboard), then create a release under **Production** with the same AAB or a newer one. Google's review usually takes from a few hours to a few days.
 
 ## Updating the graphics
-The screenshots were taken from the web build at 360 × 640 with 3× pixel density (1080 × 1920), using saves from a simulated career. If the UI changes a lot, retake them. Any 9:16 screenshot from a phone also works.
+The screenshots (December 2026, pixel UI, dark theme, English) were taken from the dev server at 360 × 640 with 3× pixel density (1080 × 1920), using saves from a simulated career (the `smart` bot in `src/core/bot.ts`, seed 7, about 20 years in; the garage shot is seed 11 at week 40), with the released games given readable names. In order: studio, new game (topic step), reviews, Game of the Year, console keynote, games collection, game page, the garage at the start.
+
+The feature graphic (1024 × 500, no transparency) is an HTML layout with the Silkscreen title, the app icon, a render of the 3D campus office and three box covers from `src/ui/cover.ts`.
+
+If the UI changes a lot, retake them. Any 9:16 screenshot from a phone also works.
